@@ -36,7 +36,10 @@ export function hasSearchTerms(query: string) {
  * Pages the search leaves out. The Content Manager is a tool rather than a set of settings, and
  * showing it costs a scan of the database that nobody asked for by typing in a search box.
  */
-const PAGES_LEFT_OUT = new Set([ "_optionsContentManager" ]);
+const PAGES_LEFT_OUT = new Set([
+    "_optionsContentManager", "_optionsContentTemplates", "_optionsContentThemes", "_optionsContentFrontend",
+    "_optionsContentBackend"
+]);
 
 /**
  * The settings search: every options page at once, cut down to the settings matching what is being

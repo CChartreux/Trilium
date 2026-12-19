@@ -1,4 +1,3 @@
-/* A drawing of a text note, over the whole window. */
 .handwriting-drawing-overlay {
     position: fixed;
     inset: 0;

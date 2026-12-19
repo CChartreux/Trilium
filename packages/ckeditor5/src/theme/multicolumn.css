@@ -73,7 +73,6 @@
             box-shadow: none;
         }
 
-        /* In the gap before the column it is placed in, as high as the layout. */
         & > .trilium-multicolumn-resize-handle {
             position: absolute;
             inset-block: 0;
@@ -115,7 +114,6 @@
     }
 }
 
-/* Where a block dragged to the side of another one lands. */
 .trilium-multicolumn-drop-line {
     position: fixed;
     z-index: 1000;

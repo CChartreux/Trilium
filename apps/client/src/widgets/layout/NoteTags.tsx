@@ -6,12 +6,13 @@ import appContext from "../../components/app_context";
 import type FNote from "../../entities/fnote";
 import attributes, { setLabelValues } from "../../services/attributes";
 import { t } from "../../services/i18n";
+import { useLabelValueSuggestions } from "../attribute_widgets/label_value_input";
 import ActionButton from "../react/ActionButton";
+import Button from "../react/Button";
 import Chip from "../react/Chip";
 import FormAutocomplete from "../react/FormAutocomplete";
 import { useTriliumEvent } from "../react/hooks/events";
 import { useNoteContext } from "../react/hooks/note_context";
-import { useLabelValueSuggestions } from "../attribute_widgets/label_value_input";
 
 /** The label that holds the tags of a note, one label for each tag. */
 export const TAG_LABEL = "tag";
@@ -45,14 +46,15 @@ export default function NoteTags() {
             {groupTags(tags).map(({ group, names }) => (
                 <div key={group ?? ""} className="note-tag-group">
                     {group && (
-                        <button
-                            type="button"
+                        <Button
                             className="note-tag-group-name"
+                            kind="lowProfile"
+                            size="micro"
+                            icon="bx bx-purchase-tag"
+                            text={group}
                             title={t("note_tags.search_group", { group })}
                             onClick={() => search(`#${TAG_LABEL} =* "${escapeQuote(group)}/"`)}
-                        >
-                            <span className="bx bx-purchase-tag" />{group}
-                        </button>
+                        />
                     )}
                     {names.map((name) => {
                         const tag = group ? `${group}/${name}` : name;
@@ -63,14 +65,15 @@ export default function NoteTags() {
                                 removeButtonText={t("note_tags.remove", { tag })}
                                 onRemove={() => save(tags.filter((other) => other !== tag))}
                             >
-                                <span
-                                    role="button"
-                                    tabIndex={0}
+                                <Button
+                                    className="note-tag-search"
+                                    kind="lowProfile"
+                                    size="micro"
+                                    icon={group ? undefined : "bx bx-hash"}
+                                    text={name}
                                     title={t("note_tags.search_tag", { tag })}
                                     onClick={() => search(`#${TAG_LABEL} = "${escapeQuote(tag)}"`)}
-                                >
-                                    {!group && <span className="bx bx-hash" />}{name}
-                                </span>
+                                />
                             </Chip>
                         );
                     })}
@@ -88,7 +91,7 @@ export default function NoteTags() {
                     onChange={setDraft}
                     onPick={add}
                     onKeyDown={(e) => {
-                        if (e.defaultPrevented) return;
+                        if (e.defaultPrevented || e.isComposing) return;
                         if (e.key === "Enter") {
                             e.preventDefault();
                             add(draft);

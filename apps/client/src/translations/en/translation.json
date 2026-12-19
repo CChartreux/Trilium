@@ -3633,6 +3633,7 @@
     "uninstall": "Uninstall",
     "uninstall_confirm": "Uninstall {{name}}? Its settings are removed with it.",
     "reload_to_apply": "Reload the app to apply the changes.",
+    "restart_to_apply": "Reload the app to apply the changes. Backend scripts run when Trilium starts, so restart Trilium (or the server) for those.",
     "reload": "Reload",
     "backend_scripting_disabled": "Backend scripting is turned off on this instance, so the backend code of these extensions does not run. Set [Security] backendScriptingEnabled=true in config.ini to allow it."
   },
@@ -4593,6 +4594,7 @@
     "drawing_done_title": "Close and show the drawing in the note (Esc)",
     "drawing_open_failed": "Could not open the handwriting of this image.",
     "drawing_save_failed": "Could not save the drawing. It stays open, so that you can try again.",
+    "drawing_appended": "The note of the drawing was closed, so the drawing was added at its end.",
     "pen": "Pen",
     "highlighter": "Highlighter",
     "eraser": "Eraser",
@@ -6531,5 +6533,10 @@
     "time_required": "Enter a time.",
     "before_min": "Use a time at or after {{time}}.",
     "after_max": "Use a time at or before {{time}}."
+  },
+  "text_numbering": {
+    "figure": "Figure",
+    "table": "Table",
+    "listing": "Listing"
   }
 }

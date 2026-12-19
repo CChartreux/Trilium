@@ -100,6 +100,12 @@ describe("getThemeStyle", () => {
         expect(getThemeStyle()).toBe("auto");
     });
 
+    it("keeps a custom theme on the automatic Next base automatic while the light baseline is loaded", () => {
+        stubComputedStyle({ "--theme-style": "light", "--theme-style-auto": "" });
+        win.glob = { ...win.glob, theme: "extension-notion_dark", themeBase: "next" };
+        expect(getThemeStyle()).toBe("auto");
+    });
+
     it("falls back to the --theme-style CSS variable when auto is not enforced", () => {
         setTheme(undefined);
 

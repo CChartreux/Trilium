@@ -3,6 +3,7 @@ import { LOCALES } from "@triliumnext/commons/src/lib/i18n.js";
 import { applyCustomFontsFromOptions, hasCustomFontContentChanged } from "./custom_fonts.js";
 import { getEnabledExperimentalFeatureIds } from "./experimental_features.js";
 import { applyFontCss } from "./font.js";
+import { t } from "./i18n.js";
 import type LoadResults from "./load_results.js";
 import options from "./options.js";
 import { applyThemeFromOptions, onEffectiveThemeStyleChange, updateColorSchemeClasses, updateThemeCapabilities } from "./theme.js";
@@ -117,6 +118,10 @@ function setTextNoteDisplay() {
     document.body.classList.toggle("text-number-blocks", options.is("textNoteNumberBlocks"));
     const scale = Math.min(Math.max(options.getInt("textNoteTextScale") || 100, 50), 300);
     document.body.style.setProperty("--text-note-scale", String(scale / 100));
+    // CSS strings, in the display language, that the numbers of the blocks follow.
+    for (const kind of [ "figure", "table", "listing" ] as const) {
+        document.body.style.setProperty(`--tn-${kind}-label`, JSON.stringify(t(`text_numbering.${kind}`)));
+    }
 }
 
 /**

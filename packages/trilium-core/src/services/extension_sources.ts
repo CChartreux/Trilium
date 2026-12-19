@@ -1,7 +1,9 @@
 import type { ExtensionSource } from "@triliumnext/commons";
+import { t } from "i18next";
 
 import { ValidationError } from "../errors";
 import type { ExtensionReleaseInfo } from "./extensions.js";
+import { getRequestProvider } from "./request.js";
 
 /** A package fetched from a URL, with what its source says about the release. */
 export interface FetchedExtension extends ExtensionReleaseInfo {
@@ -9,42 +11,47 @@ export interface FetchedExtension extends ExtensionReleaseInfo {
 }
 
 const MAX_DOWNLOAD_SIZE = 50 * 1024 * 1024;
-const TIMEOUT_MS = 60_000;
+/** The largest answer of a release API that is read. */
+const MAX_API_SIZE = 5 * 1024 * 1024;
 
 /**
  * Fetches an extension package from a GitHub or GitLab repository, or from a direct link to a zip.
  *
  * For a repository the latest release is preferred: its `.zip` asset, else the source archive of its
  * tag. A repository without releases is installed from the archive of its default branch. GitHub
- * counts the downloads of release assets; GitLab and plain archives count none.
+ * counts the downloads of release assets; GitLab and plain archives count none. A direct link to a
+ * `.zip`, such as the asset of a chosen GitHub release, installs that file.
+ *
+ * Every request goes through the shared request provider, which checks the address and each
+ * redirect, and stops reading at the size limit.
  */
 export async function fetchExtension(rawUrl: string): Promise<FetchedExtension> {
     let url: URL;
     try {
         url = new URL(rawUrl.trim());
     } catch {
-        throw new ValidationError("This is not a valid URL.");
+        throw new ValidationError(t("extensions.invalid_url"));
     }
     if (url.protocol !== "https:" && url.protocol !== "http:") {
-        throw new ValidationError("Only http and https links can be installed.");
+        throw new ValidationError(t("extensions.http_only"));
     }
 
-    if (url.hostname === "github.com" || url.hostname === "www.github.com") {
-        return fetchFromGitHub(url);
-    }
     if (url.pathname.toLowerCase().endsWith(".zip")) {
         return { zip: await download(url.href), source: { kind: "url", url: url.href } };
+    }
+    if (url.hostname === "github.com" || url.hostname === "www.github.com") {
+        return fetchFromGitHub(url);
     }
     if (url.hostname.includes("gitlab")) {
         return fetchFromGitLab(url);
     }
-    throw new ValidationError("Give the link of a GitHub or GitLab repository, or of a .zip file.");
+    throw new ValidationError(t("extensions.unsupported_url"));
 }
 
 /** Fetches the package again from where an installed extension came from. */
 export async function fetchExtensionUpdate(source: ExtensionSource) {
     if (!source.url || source.kind === "file") {
-        throw new ValidationError("This extension was installed from a file, so it cannot be updated from a source.");
+        throw new ValidationError(t("extensions.installed_from_file"));
     }
     return fetchExtension(source.url);
 }
@@ -53,7 +60,7 @@ async function fetchFromGitHub(url: URL): Promise<FetchedExtension> {
     const [ owner, rawRepo, section, kind, tag ] = url.pathname.split("/").filter(Boolean);
     const repo = rawRepo?.replace(/\.git$/, "");
     if (!owner || !repo) {
-        throw new ValidationError("The GitHub link does not name a repository.");
+        throw new ValidationError(t("extensions.no_github_repository"));
     }
     const api = `https://api.github.com/repos/${owner}/${repo}`;
     const source: ExtensionSource = { kind: "github", url: `https://github.com/${owner}/${repo}` };
@@ -81,7 +88,7 @@ async function fetchFromGitHub(url: URL): Promise<FetchedExtension> {
 async function fetchFromGitLab(url: URL): Promise<FetchedExtension> {
     const path = url.pathname.split("/-/")[0].replace(/^\/+|\/+$/g, "").replace(/\.git$/, "");
     if (!path.includes("/")) {
-        throw new ValidationError("The GitLab link does not name a project.");
+        throw new ValidationError(t("extensions.no_gitlab_project"));
     }
     const api = `${url.origin}/api/v4/projects/${encodeURIComponent(path)}`;
     const source: ExtensionSource = { kind: "gitlab", url: `${url.origin}/${path}` };
@@ -107,41 +114,34 @@ async function fetchFromGitLab(url: URL): Promise<FetchedExtension> {
 
 /** Reads JSON from an API, giving `undefined` for a 404 when that only means there is none. */
 async function getJson<T>(url: string, allowMissing: boolean): Promise<T | undefined> {
-    const response = await request(url, { Accept: "application/json" });
+    const response = await request(url, { Accept: "application/json" }, MAX_API_SIZE);
     if (response.status === 404 && allowMissing) return undefined;
     if (!response.ok) {
         throw new ValidationError(response.status === 404
-            ? "The repository was not found, or it is private."
-            : `The source answered with HTTP ${response.status}.`);
+            ? t("extensions.repository_not_found")
+            : t("extensions.source_http_error", { interpolation: { escapeValue: false }, status: response.status }));
     }
-    return await response.json() as T;
+    return JSON.parse(new TextDecoder().decode(response.bytes)) as T;
 }
 
 async function download(url: string) {
-    const response = await request(url, { Accept: "application/octet-stream, application/zip, */*" });
+    const response = await request(url, { Accept: "application/octet-stream, application/zip, */*" }, MAX_DOWNLOAD_SIZE);
     if (!response.ok) {
-        throw new ValidationError(`Downloading the package failed with HTTP ${response.status}.`);
+        throw new ValidationError(t("extensions.download_http_error", { interpolation: { escapeValue: false }, status: response.status }));
     }
-    const length = Number(response.headers.get("content-length"));
-    if (length > MAX_DOWNLOAD_SIZE) {
-        throw new ValidationError("The package is larger than 50 MB.");
-    }
-    const content = new Uint8Array(await response.arrayBuffer());
-    if (content.length > MAX_DOWNLOAD_SIZE) {
-        throw new ValidationError("The package is larger than 50 MB.");
-    }
-    return content;
+    return response.bytes;
 }
 
-async function request(url: string, headers: Record<string, string>) {
+async function request(url: string, headers: Record<string, string>, maxBytes: number) {
     try {
-        return await fetch(url, {
-            headers: { ...headers, "User-Agent": "Trilium-Notes" },
-            redirect: "follow",
-            signal: AbortSignal.timeout(TIMEOUT_MS)
+        return await getRequestProvider().fetchResource(url, {
+            maxBytes,
+            headers: { ...headers, "User-Agent": "Trilium-Notes" }
         });
     } catch (e) {
-        throw new ValidationError(`Could not reach ${new URL(url).hostname}: ${e instanceof Error ? e.message : String(e)}`);
+        throw new ValidationError(t("extensions.unreachable", { interpolation: { escapeValue: false },
+            host: new URL(url).hostname, reason: e instanceof Error ? e.message : String(e)
+        }));
     }
 }
 

@@ -875,9 +875,10 @@ function copyHandwritingFiles(note: BNote, drawing: BAttachment) {
 /**
  * Points the handwriting drawings among `attachments` at the copies of their images and PDFs, as
  * `attachmentIds` maps the ID of each copied attachment to the ID of its copy. Saving and restoring
- * a revision copy the attachments of a note this way.
+ * a revision copy the attachments of a note this way. Returns whether any drawing changed.
  */
 export function remapHandwritingFiles(attachments: Iterable<BAttachment>, attachmentIds: Map<string, string>) {
+    let isChanged = false;
     for (const drawing of attachments) {
         if (!isHandwritingDrawing(drawing)) continue;
         const original = decodeUtf8(drawing.getContent());
@@ -887,8 +888,10 @@ export function remapHandwritingFiles(attachments: Iterable<BAttachment>, attach
         });
         if (content !== original) {
             drawing.setContent(content, { forceSave: true });
+            isChanged = true;
         }
     }
+    return isChanged;
 }
 
 /**
@@ -2004,6 +2007,7 @@ function getNoteIdMapping(origNote: BNote) {
 export default {
     createNewNote,
     remapHandwritingFiles,
+    checkImageAttachments,
     createNewNoteWithTarget,
     updateNoteData,
     getNamedAttachments,

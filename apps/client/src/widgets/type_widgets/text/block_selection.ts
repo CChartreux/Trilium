@@ -17,6 +17,8 @@ const SELECTED_CLASS = "tn-block-selected";
 export function setupBlockSelection(container: HTMLElement, editor: CKTextEditor): () => void {
     const scroller = container.closest<HTMLElement>(".scrolling-container") ?? container;
     let highlighted: HTMLElement[] = [];
+    /** Ends the drag in progress, if any: removes its listeners, its box and the class of the page. */
+    let endDrag: (() => void) | undefined;
 
     const clearHighlight = () => {
         for (const element of highlighted) element.classList.remove(SELECTED_CLASS);
@@ -52,7 +54,14 @@ export function setupBlockSelection(container: HTMLElement, editor: CKTextEditor
             clearHighlight();
             const first = touched.at(0);
             const lastBlock = touched.at(-1);
-            if (!first || !lastBlock) return;
+            if (!first || !lastBlock) {
+                // A box pulled back off the blocks leaves none selected for Delete or Cut to act on.
+                editor.model.change((writer) => {
+                    const position = editor.model.document.selection.getFirstPosition();
+                    if (position) writer.setSelection(position);
+                });
+                return;
+            }
 
             editor.model.change((writer) => {
                 writer.setSelection(writer.createRange(first.start, lastBlock.end));
@@ -79,17 +88,22 @@ export function setupBlockSelection(container: HTMLElement, editor: CKTextEditor
             update();
         };
 
-        const onUp = (upEvent: MouseEvent) => {
+        const stop = () => {
             window.removeEventListener("mousemove", onMove);
             window.removeEventListener("mouseup", onUp);
-            if (box) {
-                box.remove();
-                document.body.classList.remove("tn-block-selecting");
-                return;
-            }
-            if (upEvent.target === root) placeCaret(editor, upEvent);
+            box?.remove();
+            document.body.classList.remove("tn-block-selecting");
+            endDrag = undefined;
         };
 
+        const onUp = (upEvent: MouseEvent) => {
+            const wasDragged = !!box;
+            stop();
+            if (!wasDragged && upEvent.target === root) placeCaret(editor, upEvent);
+        };
+
+        endDrag?.();
+        endDrag = stop;
         window.addEventListener("mousemove", onMove);
         window.addEventListener("mouseup", onUp);
     };
@@ -102,6 +116,7 @@ export function setupBlockSelection(container: HTMLElement, editor: CKTextEditor
     scroller.addEventListener("mousedown", onMouseDown);
     selection.on("change:range", onSelectionChange);
     return () => {
+        endDrag?.();
         scroller.removeEventListener("mousedown", onMouseDown);
         selection.off("change:range", onSelectionChange);
         clearHighlight();
@@ -114,6 +129,12 @@ function isEmptySpace(event: MouseEvent, root: HTMLElement, scroller: HTMLElemen
     if (!(target instanceof HTMLElement)) return false;
     if (target === root) return true;
     if (!scroller.contains(target) || !target.contains(root)) return false;
+    // An editor embedded in another one shares its scrolling area: a press inside the outer editor,
+    // or around it, belongs to the outer one.
+    if (target.closest(".ck-editor__editable")) return false;
+    for (const editable of target.querySelectorAll(".ck-editor__editable")) {
+        if (editable !== root && editable.contains(root)) return false;
+    }
 
     const rect = root.getBoundingClientRect();
     return event.clientY >= rect.top && event.clientX < scroller.getBoundingClientRect().right - 16;
@@ -143,13 +164,23 @@ function intersects(a: DOMRect, b: { left: number; right: number; top: number; b
 
 /** Puts the caret where a click on the editable root landed, as the browser would have. */
 function placeCaret(editor: CKTextEditor, event: MouseEvent) {
-    const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
+    const caret = caretFromPoint(event.clientX, event.clientY);
     editor.editing.view.focus();
-    if (!range) return;
-    const viewPosition = editor.editing.view.domConverter.domPositionToView(range.startContainer, range.startOffset);
+    if (!caret) return;
+    const viewPosition = editor.editing.view.domConverter.domPositionToView(caret.node, caret.offset);
     const modelPosition = viewPosition ? editor.editing.mapper.toModelPosition(viewPosition) : null;
     if (modelPosition && editor.model.schema.checkChild(modelPosition, "$text")) {
         editor.model.change((writer) => writer.setSelection(modelPosition));
     }
 }
 
+
+/** The DOM position at a point: `caretPositionFromPoint` in Firefox and current Chromium, `caretRangeFromPoint` in older Chromium. */
+function caretFromPoint(x: number, y: number): { node: Node; offset: number } | null {
+    if (typeof document.caretPositionFromPoint === "function") {
+        const position = document.caretPositionFromPoint(x, y);
+        return position?.offsetNode ? { node: position.offsetNode, offset: position.offset } : null;
+    }
+    const range = document.caretRangeFromPoint?.(x, y);
+    return range ? { node: range.startContainer, offset: range.startOffset } : null;
+}

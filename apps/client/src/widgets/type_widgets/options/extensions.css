@@ -89,9 +89,6 @@ span.extension-item-icon {
     z-index: 32767;
 }
 
-.install-extension-file {
-    display: none;
-}
 
 .modal.extension-settings-modal {
     .extension-setting + .extension-setting {

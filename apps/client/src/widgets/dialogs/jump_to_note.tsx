@@ -35,6 +35,21 @@ export default function JumpToNoteDialogComponent() {
     const handleRef = useRef<NoteAutocompleteHandle>(null);
     const [ initialText, setInitialText ] = useState("");
     const actualText = useRef<string>(initialText);
+    // The autocomplete passes on only the suggestion, so the modifiers of the choosing press are kept here.
+    const isCtrlPressed = useRef(false);
+    useEffect(() => {
+        const track = (e: MouseEvent | KeyboardEvent) => {
+            isCtrlPressed.current = e.ctrlKey || e.metaKey;
+        };
+        for (const type of [ "mousedown", "click", "keydown" ] as const) {
+            document.addEventListener(type, track, true);
+        }
+        return () => {
+            for (const type of [ "mousedown", "click", "keydown" ] as const) {
+                document.removeEventListener(type, track, true);
+            }
+        };
+    }, []);
     const [ shown, setShown ] = useState(false);
     const [ highlighted, setHighlighted ] = useState<Suggestion>();
     // The command palette lists commands, which have no content to preview.
@@ -83,7 +98,8 @@ export default function JumpToNoteDialogComponent() {
         if (suggestion.notePath) {
             const { tabManager } = appContext;
             const noteContext = tabManager.getActiveContext();
-            if (tabManager.opensClickedNotesInNewTab(noteContext)) {
+            // Ctrl+click keeps the note in the current tab, as in the tree and in links.
+            if (tabManager.opensClickedNotesInNewTab(noteContext) && !isCtrlPressed.current) {
                 await tabManager.openNoteInOwnTab(suggestion.notePath);
             } else {
                 noteContext?.setNote(suggestion.notePath);

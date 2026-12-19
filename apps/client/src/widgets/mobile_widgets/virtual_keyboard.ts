@@ -80,30 +80,47 @@ export function trackVirtualKeyboard(root: HTMLElement) {
  * function that lets the keyboard open again.
  */
 export function keepVirtualKeyboardClosed() {
+    /** The fields given `inputmode="none"`, also those inside shadow roots, which no query of the page reaches. */
+    const marked = new Set<HTMLElement>();
+    const close = (element: HTMLElement) => {
+        if (setInputMode(element, "none")) marked.add(element);
+    };
+    // A field inside a shadow root, such as the editor of a slide, is the first target of the path.
     const onFocusIn = (e: FocusEvent) => {
-        if (e.target instanceof HTMLElement) setInputMode(e.target, "none");
+        const target = e.composedPath()[0];
+        if (target instanceof HTMLElement) close(target);
     };
     document.addEventListener("focusin", onFocusIn, true);
-    if (document.activeElement instanceof HTMLElement) {
-        setInputMode(document.activeElement, "none");
+    const focused = getDeepActiveElement();
+    if (focused) {
+        close(focused);
         const keyboard = window.Capacitor?.Plugins?.Keyboard as { hide?: () => Promise<void> } | undefined;
         void keyboard?.hide?.();
     }
 
     return () => {
         document.removeEventListener("focusin", onFocusIn, true);
-        for (const element of document.querySelectorAll<HTMLElement>(`[${CLOSED_KEYBOARD_ATTRIBUTE}]`)) {
+        for (const element of marked) {
             setInputMode(element, element.getAttribute(CLOSED_KEYBOARD_ATTRIBUTE) || null);
             element.removeAttribute(CLOSED_KEYBOARD_ATTRIBUTE);
         }
+        marked.clear();
     };
+}
+
+/** The focused element, looking into the shadow roots that hold the focus. */
+function getDeepActiveElement() {
+    let element = document.activeElement;
+    while (element?.shadowRoot?.activeElement) element = element.shadowRoot.activeElement;
+    return element instanceof HTMLElement ? element : null;
 }
 
 /** Marks an element whose input mode `keepVirtualKeyboardClosed` set, with the one it had before. */
 const CLOSED_KEYBOARD_ATTRIBUTE = "data-tn-input-mode";
 
+/** Sets the input mode of a text field, and returns whether `element` is one. */
 function setInputMode(element: HTMLElement, mode: string | null) {
-    if (!element.isContentEditable && !(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return;
+    if (!element.isContentEditable && !(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) return false;
     if (mode === "none" && !element.hasAttribute(CLOSED_KEYBOARD_ATTRIBUTE)) {
         element.setAttribute(CLOSED_KEYBOARD_ATTRIBUTE, element.getAttribute("inputmode") ?? "");
     }
@@ -122,6 +139,7 @@ function setInputMode(element: HTMLElement, mode: string | null) {
     } else {
         element.removeAttribute("inputmode");
     }
+    return true;
 }
 
 /** The part of a CKEditor instance, as it hangs on its editable element, that sets an attribute of it. */

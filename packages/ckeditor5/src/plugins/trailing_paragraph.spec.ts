@@ -37,4 +37,9 @@ describe("TrailingParagraph", () => {
         editor.execute("undo");
         expect(model()).toBe("<paragraph>a</paragraph><paragraph></paragraph>");
     });
+
+    it("keeps an empty paragraph that the note saved at its end", () => {
+        editor.setData("<p>a</p><p>&nbsp;</p>");
+        expect(editor.getData()).toBe("<p>a</p><p>&nbsp;</p>");
+    });
 });

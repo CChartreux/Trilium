@@ -65,7 +65,7 @@ export default function InlineTitle() {
         };
     }, [ shown, parentComponent ]);
 
-    return (
+    return (<>
         <div
             ref={containerRef}
             className={clsx("inline-title", !shown && "hidden")}
@@ -75,11 +75,14 @@ export default function InlineTitle() {
                 <div class="note-title-caption">
                     <NoteTitleWidget placement="inline" />
                     <NoteTitleDetails />
-                    <NoteTags />
+                    {shown && <NoteTags />}
                 </div>
             </div>
         </div>
-    );
+        {!shown && !isOptions && viewScope?.viewMode !== "attachments" && (
+            <div className="note-tags-bar"><NoteTags /></div>
+        )}
+    </>);
 }
 
 /**

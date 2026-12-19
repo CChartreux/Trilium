@@ -238,6 +238,25 @@ describe("aside styles", () => {
         expect(getDisplays(render("wrap-left", "rtl"))).toEqual([ "block", "block" ]);
     });
 
+    it("keeps the markers of a list out of an image aligned at its start", () => {
+        const image = "<img width=\"200\" height=\"200\" src=\"data:image/svg+xml," +
+            "%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'/%3E\">";
+        const render = (alignment: string, dir: string) => {
+            const container = renderContent(`<figure class="image image-style-align-${alignment}" ` +
+                `style="width:200px;">${image}</figure><ul><li>One</li><li>Two</li></ul>`);
+            container.dir = dir;
+            return container;
+        };
+
+        const left = render("left", "ltr");
+        expect(getComputedStyle(measure(left, "ul").element).display).toBe("flow-root");
+        expect(measure(left, "ul").left).toBeGreaterThanOrEqual(measure(left, "figure").right);
+
+        const right = render("right", "rtl");
+        expect(getComputedStyle(measure(right, "ul").element).display).toBe("flow-root");
+        expect(measure(right, "ul").right).toBeLessThanOrEqual(measure(right, "figure").left);
+    });
+
     it("sets an aside on a line of its own at the side, or across the text without a position",
         () => {
             const left = measureAside(renderContent(

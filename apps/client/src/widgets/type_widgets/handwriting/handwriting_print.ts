@@ -23,6 +23,8 @@ const PRINT_AUTO_COLOR = "#000";
 export const THEMED_INK_PROPERTY = "--handwriting-picture-ink";
 /** The class of a highlighter stroke in a picture drawn with {@link ThemedInk}. */
 const THEMED_HIGHLIGHTER_CLASS = "handwriting-picture-highlighter";
+/** The class of the page of a PDF in a picture drawn with {@link ThemedInk}, darkened in a dark theme. */
+export const THEMED_PDF_PAGE_CLASS = "handwriting-picture-pdf-page";
 /** The height of a text box before it is measured, in world units, which leaves its text room to wrap. */
 const UNMEASURED_HEIGHT = 100_000;
 /** The longest side of a printed page, in CSS pixels: 200 inches, the largest page a PDF viewer such as Acrobat shows. */
@@ -81,6 +83,8 @@ export class ThemedColors {
             ...rules,
             // The blend mode is in the style of the element.
             `.${THEMED_HIGHLIGHTER_CLASS} { mix-blend-mode: ${getStrokePaint("highlighter", true).blend} !important; }`,
+            // As `darkenPicture()` darkens the pages of a PDF in the editor, so that the ink stays readable on them.
+            `.${THEMED_PDF_PAGE_CLASS} { filter: invert(93%) hue-rotate(180deg); }`,
             "}"
         ].join("\n");
     }
@@ -135,7 +139,7 @@ export async function renderHandwritingPrint(
 
     const pageSizes = doc.layout === "infinite"
         ? printCanvas(source, doc, items)
-        : await printSheets(container, source, doc, items);
+        : await printSheets(container, source, doc, items, !!colors);
     if (pageRules) addPageRules(pageSizes);
     return { pageSizes };
 }
@@ -156,7 +160,9 @@ function printCanvas(svg: SVGSVGElement, doc: InkDocument, items: Placed[]): Pag
  * Replaces `source` with a page for each sheet up to the last one that `items` or a page of a PDF
  * lies on, each holding the paper, the page of a PDF, and copies of the items that cross it.
  */
-async function printSheets(container: HTMLElement, source: SVGSVGElement, doc: InkDocument, items: Placed[]) {
+async function printSheets(
+    container: HTMLElement, source: SVGSVGElement, doc: InkDocument, items: Placed[], isThemed: boolean
+) {
     const layout = new PageLayout(doc.sheets ?? []);
     let lastUsed = -1;
     for (const { bounds } of items) {
@@ -176,7 +182,7 @@ async function printSheets(container: HTMLElement, source: SVGSVGElement, doc: I
             container.append(page);
             const paper = createPaperLines(doc.paper, area, sheet);
             if (paper) page.append(paper);
-            await addPdfPage(page, layout.sizes[index]?.source, sheet, pdfs);
+            await addPdfPage(page, layout.sizes[index]?.source, sheet, pdfs, isThemed);
             for (const { bounds, element } of items) {
                 if (intersects(bounds, area)) page.append(element.cloneNode(true));
             }
@@ -196,7 +202,7 @@ async function printSheets(container: HTMLElement, source: SVGSVGElement, doc: I
  */
 async function addPdfPage(
     page: SVGSVGElement, source: SheetSource | undefined, sheet: Sheet,
-    pdfs: Map<string, Promise<PdfPages | undefined>>
+    pdfs: Map<string, Promise<PdfPages | undefined>>, isThemed: boolean
 ) {
     if (!source) return;
     let opening = pdfs.get(source.url);
@@ -213,7 +219,8 @@ async function addPdfPage(
     if (!url) return;
     const rect = fitPage(width, height, sheet);
     const image = createSvgElement("image", {
-        x: rect.x, y: rect.y, width: rect.width, height: rect.height, preserveAspectRatio: "none"
+        x: rect.x, y: rect.y, width: rect.width, height: rect.height, preserveAspectRatio: "none",
+        ...(isThemed && { class: THEMED_PDF_PAGE_CLASS })
     });
     page.append(image);
     await whenLoaded(image, url);

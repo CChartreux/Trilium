@@ -2,6 +2,7 @@ import {
     EXTENSION_MANIFEST_FILE, type ExtensionList, type ExtensionManifest, type ExtensionSource,
     type InstalledExtension, isValidSettingValue, parseExtensionManifest, resolveExtensionSettings
 } from "@triliumnext/commons";
+import { t } from "i18next";
 
 import becca from "../becca/becca.js";
 import type BNote from "../becca/entities/bnote.js";
@@ -41,22 +42,28 @@ export interface ExtensionReleaseInfo {
  *
  * The extension becomes the note `_extension_<id>` under {@link EXTENSIONS_NOTE_ID}, which holds
  * the manifest. Each script and stylesheet becomes a child note with the label that makes Trilium
- * run it, as a hand-written script or CSS note has, and the logo is an attachment.
+ * run it, as a hand-written script or CSS note has, and the logo is an attachment. With
+ * `expectedId`, as for an update, a package of another extension is refused before anything is written.
  */
-export async function installExtension(zip: Uint8Array, release: ExtensionReleaseInfo): Promise<ExtensionManifest> {
+export async function installExtension(
+    zip: Uint8Array, release: ExtensionReleaseInfo, expectedId?: string
+): Promise<ExtensionManifest> {
     if (zip.length > MAX_PACKAGE_SIZE) {
-        throw new ValidationError("The extension package is larger than 50 MB.");
+        throw new ValidationError(t("extensions.package_too_large"));
     }
     const files = await readPackage(zip);
     const manifestFile = files.get(EXTENSION_MANIFEST_FILE);
     if (!manifestFile) {
-        throw new ValidationError(`The package has no ${EXTENSION_MANIFEST_FILE}.`);
+        throw new ValidationError(t("extensions.no_manifest", { interpolation: { escapeValue: false }, file: EXTENSION_MANIFEST_FILE }));
     }
     let manifest: ExtensionManifest;
     try {
         manifest = parseExtensionManifest(JSON.parse(decodeUtf8(manifestFile)), new Set(files.keys()));
     } catch (e) {
-        throw new ValidationError(`The extension is not valid: ${e instanceof Error ? e.message : String(e)}`);
+        throw new ValidationError(t("extensions.invalid_extension", { interpolation: { escapeValue: false }, reason: e instanceof Error ? e.message : String(e) }));
+    }
+    if (expectedId !== undefined && manifest.id !== expectedId) {
+        throw new ValidationError(t("extensions.other_extension", { interpolation: { escapeValue: false }, expected: expectedId, actual: manifest.id }));
     }
 
     getSql().transactional(() => {
@@ -150,10 +157,10 @@ export function setExtensionEnabled(id: string, enabled: boolean) {
 export function setExtensionSettings(id: string, values: Record<string, unknown>) {
     const note = getExtensionNoteOrThrow(id);
     const manifest = readManifest(note);
-    if (!manifest) throw new NotFoundError(`Extension '${id}' has no valid manifest.`);
+    if (!manifest) throw new NotFoundError(t("extensions.no_valid_manifest", { interpolation: { escapeValue: false }, id }));
     for (const setting of manifest.settings ?? []) {
         if (setting.key in values && !isValidSettingValue(setting, values[setting.key])) {
-            throw new ValidationError(`The value of the setting '${setting.key}' is not valid.`);
+            throw new ValidationError(t("extensions.invalid_setting", { interpolation: { escapeValue: false }, key: setting.key }));
         }
     }
     const settings = resolveExtensionSettings(manifest, { ...readStoredSettings(note), ...values });
@@ -270,7 +277,7 @@ async function readPackage(zip: Uint8Array) {
         const content = await readContent();
         total += content.length;
         if (total > MAX_PACKAGE_SIZE) {
-            throw new ValidationError("The unpacked extension is larger than 50 MB.");
+            throw new ValidationError(t("extensions.unpacked_too_large"));
         }
         entries.set(entry.fileName.replace(/\\/g, "/"), content);
     });
@@ -366,7 +373,7 @@ function findExtensionNoteOf(note: BNote | null | undefined): BNote | undefined 
 function getExtensionNoteOrThrow(id: string) {
     const note = becca.getNote(getExtensionNoteId(id));
     if (!note || !note.getParentNotes().some((parent) => parent.noteId === EXTENSIONS_NOTE_ID)) {
-        throw new NotFoundError(`Extension '${id}' is not installed.`);
+        throw new NotFoundError(t("extensions.not_installed", { interpolation: { escapeValue: false }, id }));
     }
     return note;
 }

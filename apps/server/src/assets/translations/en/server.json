@@ -771,5 +771,29 @@
     "fault-unreadable": "A reminder of this note could not be read",
     "fault-unsupported": "The recurrence of a reminder of this note is not supported yet",
     "more-due": "More reminders are due"
+  },
+  "extensions": {
+    "invalid_url": "This is not a valid URL.",
+    "http_only": "Only http and https links can be installed.",
+    "unsupported_url": "Give the link of a GitHub or GitLab repository, or of a .zip file.",
+    "installed_from_file": "This extension was installed from a file, so it cannot be updated from a source.",
+    "no_github_repository": "The GitHub link does not name a repository.",
+    "no_gitlab_project": "The GitLab link does not name a project.",
+    "repository_not_found": "The repository was not found, or it is private.",
+    "source_http_error": "The source answered with HTTP {{status}}.",
+    "download_http_error": "Downloading the package failed with HTTP {{status}}.",
+    "unreachable": "Could not download from {{host}}: {{reason}}",
+    "package_too_large": "The extension package is larger than 50 MB.",
+    "no_manifest": "The package has no {{file}}.",
+    "invalid_extension": "The extension is not valid: {{reason}}",
+    "other_extension": "The update is a package of the extension '{{actual}}', not of '{{expected}}', so it was not installed.",
+    "no_valid_manifest": "Extension '{{id}}' has no valid manifest.",
+    "invalid_setting": "The value of the setting '{{key}}' is not valid.",
+    "unpacked_too_large": "The unpacked extension is larger than 50 MB.",
+    "not_installed": "Extension '{{id}}' is not installed.",
+    "no_file": "No file was uploaded.",
+    "url_required": "A URL is required.",
+    "enabled_boolean": "'enabled' must be true or false.",
+    "settings_object": "The settings must be an object."
   }
 }

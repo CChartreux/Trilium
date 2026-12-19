@@ -270,8 +270,15 @@ export default class MulticolumnSideDrop extends Plugin {
     private getTargetRange(block: ModelElement) {
         const { editor } = this;
         const { model } = editor;
+        let first: ModelNode = block;
         let last: ModelNode = block;
         if (block.hasAttribute("listItemId")) {
+            // A list item of several blocks moves as a whole, from its first block.
+            for (let previous = block.previousSibling;
+                previous && previous.getAttribute("listItemId") === block.getAttribute("listItemId");
+                previous = previous.previousSibling) {
+                first = previous;
+            }
             const indent = Number(block.getAttribute("listIndent"));
             for (let next = block.nextSibling; next?.hasAttribute("listItemId")
                 && (Number(next.getAttribute("listIndent")) > indent
@@ -281,7 +288,7 @@ export default class MulticolumnSideDrop extends Plugin {
             }
         }
         const range = model.createRange(
-            model.createPositionBefore(block), model.createPositionAfter(last));
+            model.createPositionBefore(first), model.createPositionAfter(last));
         return editor.plugins.has("HiddenBlocks")
             ? editor.plugins.get("HiddenBlocks").widenOverHiddenRun(range)
             : range;
@@ -328,6 +335,11 @@ export default class MulticolumnSideDrop extends Plugin {
         const where = (side === "left") === isLtr ? "before" : "after";
         editor.model.change(writer => {
             const source = getEmptiedColumn(dragged);
+            if (source && target.is("element") && source.parent === target.parent) {
+                if (source !== target) moveColumn(writer, source, target, where);
+                writer.setSelection(source, "end");
+                return;
+            }
             const column = target.is("element")
                 ? insertColumn(writer, target, where, source)
                 : wrapInLayout(writer, target, where);
@@ -384,6 +396,16 @@ function insertColumn(
     weights.splice(column.index as number, 0, weight);
     writer.setAttribute(RATIOS_ATTRIBUTE, toRatios(weights), layout);
     return column;
+}
+
+/** Moves `column` next to `sibling` in their layout, its width with it, and every other width as it was. */
+function moveColumn(writer: ModelWriter, column: ModelElement, sibling: ModelElement, where: "before" | "after") {
+    const layout = column.parent as ModelElement;
+    const weights = getWeights(layout.getAttribute(RATIOS_ATTRIBUTE) as string);
+    const [ weight ] = weights.splice(column.index as number, 1);
+    writer.move(writer.createRangeOn(column), writer.createPositionAt(sibling, where));
+    weights.splice(column.index as number, 0, weight);
+    writer.setAttribute(RATIOS_ATTRIBUTE, toRatios(weights), layout);
 }
 
 /** Removes `column`, and its layout too when that would be left with a single column. */

@@ -270,7 +270,8 @@
     }
   },
   "editorfeatures": {
-    "scroll_rail_highlights_description": "Show coloured marks on the scrollbar so you can see where text is highlighted in the note."
+    "scroll_rail_highlights_description": "Show coloured marks on the scrollbar so you can see where text is highlighted in the note.",
+    "align_images_left_description": "Images and drawings you add go to the left instead of the centre. You can still move each one from its toolbar, and images already in your notes stay where they are."
   },
   "notification_channels": {
     "email_tenant_description": "Optional. Leave it empty for personal and work accounts, or enter the ID or the domain of one organisation.",
@@ -290,5 +291,9 @@
     "add_color": "Add colour",
     "remove_color": "Remove colour",
     "reset_colors": "Reset to default colours"
+  },
+  "slash_command_settings": {
+    "handwriting_description": "The paper, the layout and the colours that new drawings start with.",
+    "handwriting_settings_description": "Pen, touch and colour settings shared with handwriting notes."
   }
 }

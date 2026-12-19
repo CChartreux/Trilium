@@ -23,6 +23,9 @@ export function getThemeStyle(): "auto" | "light" | "dark" {
     // A custom theme drawn over a Next theme has the color scheme of that theme. It is known before
     // the stylesheet of the theme loads, which the canvas and the code editors read from at once.
     const themeBase = window.glob?.themeBase;
+    if (themeBase === "next") {
+        return "auto";
+    }
     if (themeBase === "next-light" || themeBase === "next-dark") {
         return themeBase === "next-dark" ? "dark" : "light";
     }
@@ -349,7 +352,11 @@ export function onEffectiveThemeStyleChange(listener: (themeStyle: "light" | "da
  * it is shown again, so an OS switch made while the window sat in the tray stays unapplied until restart
  * (#11267). Reconciling on `visibilitychange` recovers that missed edge; the media query alone cannot.
  */
+/** Whether `initThemeChangeNotifier()` has run, before which no change is broadcast. */
+let isNotifierReady = false;
+
 export function initThemeChangeNotifier() {
+    isNotifierReady = true;
     lastKnownThemeStyle = getEffectiveThemeStyle();
     syncDarkReaderLock();
 
@@ -432,7 +439,9 @@ window.__triliumSetSystemColorScheme = (scheme) => {
         link.media = media;
     }
     updateColorSchemeClasses();
-    reconcileEffectiveThemeStyle();
+    // Before `initThemeChangeNotifier()`, startup is still loading: the app context, which a
+    // broadcast imports, needs `window.glob`, and the notifier reads the style itself once it runs.
+    if (isNotifierReady) reconcileEffectiveThemeStyle();
 };
 
 /** Marks a theme stylesheet that an auto theme loads in a dark color scheme. */

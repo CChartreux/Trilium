@@ -24,7 +24,9 @@
         display: flex;
         align-items: center;
         gap: 4px;
+        min-height: 0;
         padding: 1px 6px;
+        font-size: inherit;
         border: 0;
         border-radius: 10px;
         background: transparent;
@@ -41,11 +43,16 @@
     .note-tag {
         --badge-radius: 12px;
 
-        > span[role="button"] {
+        .note-tag-search {
             display: flex;
             align-items: center;
             gap: 2px;
-            cursor: pointer;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font-size: inherit;
 
             > .bx {
                 opacity: .6;
@@ -72,6 +79,15 @@
 }
 
 .inline-title:hover .note-tags.empty .note-tag-add,
+.note-tags-bar:hover .note-tags.empty .note-tag-add,
 .note-tags.empty .note-tag-add:focus-visible {
     opacity: .5;
+}
+
+.note-tags-bar {
+    padding-inline: var(--content-margin-inline, 24px);
+
+    .note-tags {
+        margin-block: 4px;
+    }
 }

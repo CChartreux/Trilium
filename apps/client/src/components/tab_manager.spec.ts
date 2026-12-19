@@ -411,7 +411,9 @@ describe("opening a clicked note in a tab of its own", () => {
         expect(setNote).toHaveBeenCalledWith("root/one", { viewScope: undefined });
 
         first.noteId = "one";
+        first.notePath = "root/one";
         second.noteId = "two";
+        second.notePath = "root/two";
         for (const context of [ first, second ]) {
             context.viewScope = { viewMode: "default" };
         }
@@ -421,6 +423,12 @@ describe("opening a clicked note in a tab of its own", () => {
 
         await tm.openNoteInOwnTab("root/one");
         expect(activate).toHaveBeenCalledOnce();
+        expect(setNote).toHaveBeenCalledOnce();
+
+        // Another clone of the open note moves its tab to the clicked path.
+        await tm.openNoteInOwnTab("root/folder/one");
+        expect(setNote).toHaveBeenLastCalledWith("root/folder/one", { viewScope: undefined });
+        expect(open).not.toHaveBeenCalled();
 
         await tm.openNoteInOwnTab("root/three");
         expect(open).toHaveBeenCalledExactlyOnceWith("root/three",

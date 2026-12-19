@@ -292,6 +292,49 @@ describe("processNoteContent", () => {
         expect(JSON.parse(content).pdfs).toEqual([ `api/attachments/${pdf.attachmentId}/open` ]);
     });
 
+    it("points a handwriting drawing in a text note at its images as they were recreated", async () => {
+        const drawing = (id: string) => `<svg><image href="api/attachments/${id}/image/photo.png"/></svg>`;
+        const metaFile = {
+            formatVersion: 2,
+            appVersion: "0.0.0",
+            files: [{
+                noteId: "textWithDrawing1",
+                title: "Notes",
+                type: "text",
+                mime: "text/html",
+                dataFileName: "Notes.html",
+                attachments: [{
+                    attachmentId: "drawingPhoto1",
+                    title: "photo.png",
+                    role: "image",
+                    mime: "image/png",
+                    position: 10,
+                    dataFileName: "Notes_photo.png"
+                }, {
+                    attachmentId: "drawingSvg1",
+                    title: "handwriting-drawing.svg",
+                    role: "image",
+                    mime: "image/svg+xml",
+                    position: 20,
+                    dataFileName: "Notes_drawing.svg"
+                }]
+            }]
+        };
+        const zipBuffer = await createZipBuffer({
+            "!!!meta.json": JSON.stringify(metaFile),
+            "Notes.html": `<img src="Notes_drawing.svg">`,
+            "Notes_photo.png": Buffer.from("fake image data"),
+            "Notes_drawing.svg": drawing("drawingPhoto1")
+        });
+
+        const { importedNote } = await testImportBuffer(zipBuffer);
+        const photo = importedNote.getAttachments().find((attachment) => attachment.title === "photo.png");
+        const svg = importedNote.getAttachments().find((attachment) => attachment.title === "handwriting-drawing.svg");
+        expect(photo?.attachmentId).not.toBe("drawingPhoto1");
+        expect(Buffer.from(svg?.getContent() as Uint8Array | string).toString()).toBe(drawing(photo?.attachmentId ?? ""));
+        expect(photo?.utcDateScheduledForErasureSince).toBeFalsy();
+    });
+
     it("points the links of an imported handwriting note's text boxes at the notes as they were recreated", async () => {
         const metaFile = {
             formatVersion: 2,

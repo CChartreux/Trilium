@@ -14,6 +14,7 @@ import Button from "../../react/Button";
 import { Card, CardSection } from "../../react/Card";
 import Dropdown from "../../react/Dropdown";
 import { FormListItem } from "../../react/FormList";
+import FormFileUpload from "../../react/FormFileUpload";
 import FormSelect from "../../react/FormSelect";
 import FormTextArea from "../../react/FormTextArea";
 import FormTextBox from "../../react/FormTextBox";
@@ -38,24 +39,20 @@ export function ExtensionList({ filter, heading, emptyText }: {
     emptyText?: string
 }) {
     const data = useExtensions();
-    const [ needsReload, setNeedsReload ] = useState(false);
+    const pending = usePendingChanges();
     const [ settingsOf, setSettingsOf ] = useState<InstalledExtension>();
 
     if (!data) return null;
     const extensions = data.extensions.filter((extension) => matchesFilter(extension, filter));
+    const notice = <PendingChangesNotice pending={pending} />;
     if (!extensions.length) {
-        return emptyText ? <NoItems icon="bx bx-package" text={emptyText} /> : null;
+        return <>{notice}{emptyText && <NoItems icon="bx bx-package" text={emptyText} />}</>;
     }
     const hasBackend = extensions.some(({ manifest }) => manifest.backend?.length);
 
     return (
         <div className="extension-list">
-            {needsReload && (
-                <Alert type="info" className="extension-list-reload">
-                    <span>{t("extensions.reload_to_apply")}</span>
-                    <Button text={t("extensions.reload")} size="small" onClick={() => reloadFrontendApp("extension changed")} />
-                </Alert>
-            )}
+            {notice}
             {hasBackend && !data.backendScriptingEnabled && (
                 <Alert type="warning">{t("extensions.backend_scripting_disabled")}</Alert>
             )}
@@ -65,7 +62,7 @@ export function ExtensionList({ filter, heading, emptyText }: {
                         key={extension.manifest.id}
                         extension={extension}
                         onChanged={(reload) => {
-                            if (reload) setNeedsReload(true);
+                            if (reload) markChanged(extension.manifest);
                             notifyExtensionsChanged();
                         }}
                         onOpenSettings={() => setSettingsOf(extension)}
@@ -80,13 +77,52 @@ export function ExtensionList({ filter, heading, emptyText }: {
                         if (settingsOf.manifest.type === "theme") {
                             void applyThemeFromOptions();
                         } else {
-                            setNeedsReload(true);
+                            markChanged(settingsOf.manifest);
                         }
                         notifyExtensionsChanged();
                     }}
                 />
             )}
         </div>
+    );
+}
+
+/** What an extension change needs before it applies: a reload of the windows, and for backend code a restart. */
+interface PendingChanges {
+    reload: boolean;
+    restart: boolean;
+}
+
+/** The changes not yet applied, shared by every list, so that the notice stays while a list empties. */
+let pendingChanges: PendingChanges = { reload: false, restart: false };
+const pendingListeners = new Set<(pending: PendingChanges) => void>();
+
+/** Notes that the change of the extension of `manifest` needs a reload, and a restart if it has backend scripts. */
+function markChanged(manifest: { backend?: unknown[] }) {
+    pendingChanges = { reload: true, restart: pendingChanges.restart || !!manifest.backend?.length };
+    for (const listener of pendingListeners) listener(pendingChanges);
+}
+
+function usePendingChanges() {
+    const [ pending, setPending ] = useState(pendingChanges);
+    useEffect(() => {
+        pendingListeners.add(setPending);
+        return () => { pendingListeners.delete(setPending); };
+    }, []);
+    return pending;
+}
+
+/**
+ * Says how to apply the changes. Frontend scripts and styles load with the windows, so a reload
+ * applies them; backend scripts run once when the server starts, which a reload does not do.
+ */
+function PendingChangesNotice({ pending }: { pending: PendingChanges }) {
+    if (!pending.reload) return null;
+    return (
+        <Alert type="info" className="extension-list-reload">
+            <span>{t(pending.restart ? "extensions.restart_to_apply" : "extensions.reload_to_apply")}</span>
+            <Button text={t("extensions.reload")} size="small" onClick={() => reloadFrontendApp("extension changed")} />
+        </Alert>
     );
 }
 
@@ -109,15 +145,13 @@ export function InstallExtensionButton() {
                     {t("extensions.install_from_url")}
                 </FormListItem>
             </Dropdown>
-            <input
-                ref={fileRef}
-                type="file"
+            <FormFileUpload
+                inputRef={fileRef}
+                hidden
                 accept=".zip,application/zip"
-                className="install-extension-file"
-                onChange={(e) => {
-                    const input = e.currentTarget;
-                    const file = input.files?.[0];
-                    input.value = "";
+                clearAfterChange
+                onChange={(files) => {
+                    const file = files?.[0];
                     if (file) void installFromFile(file);
                 }}
             />
@@ -332,7 +366,8 @@ function matchesFilter({ manifest }: InstalledExtension, filter: ExtensionFilter
 async function installFromFile(file: File) {
     if (!await confirmInstall()) return;
     try {
-        const { manifest } = await server.upload("extensions/upload", file, undefined, "POST") as { manifest: { name: string } };
+        const { manifest } = await server.upload("extensions/upload", file, undefined, "POST") as { manifest: { name: string, type?: string, backend?: unknown[] } };
+        if (manifest.type !== "theme") markChanged(manifest);
         notifyExtensionsChanged();
         toast.showMessage(t("extensions.installed", { name: manifest.name }));
     } catch (e) {
@@ -347,7 +382,8 @@ async function installFromUrl() {
     });
     if (!url?.trim() || !await confirmInstall()) return;
     toast.showMessage(t("extensions.downloading"), 3000, "bx bx-download");
-    const { manifest } = await server.post<{ manifest: { name: string } }>("extensions/install-url", { url });
+    const { manifest } = await server.post<{ manifest: { name: string, type?: string, backend?: unknown[] } }>("extensions/install-url", { url });
+    if (manifest.type !== "theme") markChanged(manifest);
     notifyExtensionsChanged();
     toast.showMessage(t("extensions.installed", { name: manifest.name }));
 }

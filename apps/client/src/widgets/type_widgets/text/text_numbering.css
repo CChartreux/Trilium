@@ -96,17 +96,17 @@ body.text-number-blocks :is(.note-detail-editable-text .ck-content, .note-detail
     /* The editor shows the placeholder of an empty caption with `::before` too. */
     figure.image > figcaption::before,
     figure.image > figcaption.ck-placeholder::before {
-        content: "Figure " counter(tn-figure) ": ";
+        content: var(--tn-figure-label, "Figure") " " counter(tn-figure) ": ";
         color: var(--text-note-label-color);
         font-weight: 600;
     }
 
     figure.image > figcaption.ck-placeholder::before {
-        content: "Figure " counter(tn-figure) ": " attr(data-placeholder);
+        content: var(--tn-figure-label, "Figure") " " counter(tn-figure) ": " attr(data-placeholder);
     }
 
     figure.image:not(:has(> figcaption))::after {
-        content: "Figure " counter(tn-figure);
+        content: var(--tn-figure-label, "Figure") " " counter(tn-figure);
         display: block;
         padding: .4em 0 0;
         font-size: .85em;
@@ -116,17 +116,17 @@ body.text-number-blocks :is(.note-detail-editable-text .ck-content, .note-detail
     }
 
     figure.include-note:has(.include-note-content.type-canvas) > figcaption::before {
-        content: "Figure " counter(tn-figure) ": ";
+        content: var(--tn-figure-label, "Figure") " " counter(tn-figure) ": ";
         color: var(--text-note-label-color);
         font-weight: 600;
     }
 
     figure.include-note:has(.include-note-content.type-canvas) > figcaption.ck-placeholder::before {
-        content: "Figure " counter(tn-figure) ": " attr(data-placeholder);
+        content: var(--tn-figure-label, "Figure") " " counter(tn-figure) ": " attr(data-placeholder);
     }
 
     figure.include-note:has(.include-note-content.type-canvas):not(:has(> figcaption))::after {
-        content: "Figure " counter(tn-figure);
+        content: var(--tn-figure-label, "Figure") " " counter(tn-figure);
         display: block;
         padding: .4em 0 0;
         font-size: .85em;
@@ -137,17 +137,17 @@ body.text-number-blocks :is(.note-detail-editable-text .ck-content, .note-detail
 
     figure.table > figcaption::before,
     figure.table > figcaption.ck-placeholder::before {
-        content: "Table " counter(tn-table) ": ";
+        content: var(--tn-table-label, "Table") " " counter(tn-table) ": ";
         color: var(--text-note-label-color);
         font-weight: 600;
     }
 
     figure.table > figcaption.ck-placeholder::before {
-        content: "Table " counter(tn-table) ": " attr(data-placeholder);
+        content: var(--tn-table-label, "Table") " " counter(tn-table) ": " attr(data-placeholder);
     }
 
     figure.table:not(:has(> figcaption))::before {
-        content: "Table " counter(tn-table);
+        content: var(--tn-table-label, "Table") " " counter(tn-table);
         display: block;
         padding-bottom: .3em;
         font-size: .85em;
@@ -156,15 +156,15 @@ body.text-number-blocks :is(.note-detail-editable-text .ck-content, .note-detail
     }
 
     pre[data-caption]::before {
-        content: "Listing " counter(tn-listing) ": " attr(data-caption);
+        content: var(--tn-listing-label, "Listing") " " counter(tn-listing) ": " attr(data-caption);
     }
 
     .tn-code-caption::before {
-        content: "Listing " counter(tn-listing) ":";
+        content: var(--tn-listing-label, "Listing") " " counter(tn-listing) ":";
     }
 
     pre:not([data-caption], :has(> code > .tn-code-caption))::before {
-        content: "Listing " counter(tn-listing);
+        content: var(--tn-listing-label, "Listing") " " counter(tn-listing);
         display: block;
         padding: .45em 1em 0;
         font-family: var(--main-font-family);

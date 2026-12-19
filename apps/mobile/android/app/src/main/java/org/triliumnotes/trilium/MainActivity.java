@@ -66,7 +66,6 @@ public class MainActivity extends BridgeActivity {
         super.onConfigurationChanged(newConfig);
         applySystemBarsAppearance();
         passSystemColorScheme();
-        passSystemColorScheme();
     }
 
     /**

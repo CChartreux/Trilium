@@ -5,10 +5,7 @@ import { OptionCardSection } from "../../../react/Card";
 import { useTriliumOption } from "../../../react/hooks/options";
 import { LocaleSelector } from "./LocaleSelector";
 
-/**
- * The language of the notes that name none themselves. It is on the Language & Region page with the
- * other languages, and on the Text Notes page with what it changes.
- */
+/** Edits `defaultContentLanguage` on the Language & Region and Text Notes pages. */
 export function DefaultNoteLanguage() {
     const [ defaultContentLanguage, setDefaultContentLanguage ] = useTriliumOption("defaultContentLanguage");
     // Anything a note can be written in, so this keeps the content-only right-to-left locales.

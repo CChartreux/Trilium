@@ -1153,6 +1153,19 @@ async function importZip(taskContext: TaskContext<"importNotes">, source: ZipSou
     }
     flushBatch();
 
+    // The handwriting drawings name their images and PDFs by attachment ID, which the import gave
+    // new ones. Done before post-processing, which would otherwise find those files unused.
+    const importedAttachmentIds = new Map(Object.entries(attachmentIdMap));
+    if (importedAttachmentIds.size) {
+        for (const noteId of createdNoteIds) {
+            const note = becca.getNote(noteId);
+            if (!note || !noteService.remapHandwritingFiles(note.getAttachments(), importedAttachmentIds)) continue;
+            // Its files were scheduled for erasure while the drawing still named them by their old IDs.
+            const content = note.getContent();
+            if (typeof content === "string") noteService.checkImageAttachments(note, content);
+        }
+    }
+
     // Post-processing phase: increments progress once per created note (now known exactly). Reset the count
     // and re-seed the total with the note count so this phase renders its own clean 0→100% bar.
     taskContext.setPhase("processing");

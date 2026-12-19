@@ -150,6 +150,12 @@ describe("MulticolumnSideDrop", () => {
         expect(data()).toBe(layout("1-1-1", paragraph("A"), paragraph("C"), paragraph("B")));
     });
 
+    it("keeps every custom width when a column moves within its layout", async () => {
+        await setData(layout("50-300-600-50", paragraph("A"), paragraph("B"), paragraph("[]C"), paragraph("D")));
+        dragTo(at("B", "left", ".trilium-multicolumn-column"));
+        expect(data()).toBe(layout("50-600-300-50", paragraph("A"), paragraph("C"), paragraph("B"), paragraph("D")));
+    });
+
     it("removes the column, or the layout, that a drag empties", async () => {
         await setData(layout("1-2-1", paragraph("A"), paragraph("B"), paragraph("[]C"))
             + paragraph("end"));

@@ -157,4 +157,17 @@ describe("keepVirtualKeyboardClosed", () => {
         release();
         expect(removeAttribute).toHaveBeenCalledWith("inputmode", root);
     });
+
+    it("reaches a field inside a shadow root, such as the editor of a slide", () => {
+        const host = document.createElement("div");
+        document.body.append(host);
+        const field = document.createElement("input");
+        host.attachShadow({ mode: "open" }).append(field);
+
+        const release = keepVirtualKeyboardClosed();
+        field.focus();
+        expect(field.getAttribute("inputmode")).toBe("none");
+        release();
+        expect(field.hasAttribute("inputmode")).toBe(false);
+    });
 });

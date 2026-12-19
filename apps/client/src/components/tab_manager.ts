@@ -563,7 +563,8 @@ export default class TabManager extends Component {
             if (existing !== activeContext) {
                 await this.activateNoteContext(existing.ntxId);
             }
-            if (viewScope || existing.viewScope?.viewMode !== "default") {
+            // Another clone of the note, as a click in the tree asks for, moves the tab to its path.
+            if (viewScope || existing.viewScope?.viewMode !== "default" || existing.notePath !== notePath) {
                 await existing.setNote(notePath, { viewScope });
             }
         } else if (activeContext?.isEmpty()) {

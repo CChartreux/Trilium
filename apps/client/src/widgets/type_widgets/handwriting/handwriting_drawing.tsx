@@ -73,7 +73,8 @@ function showDrawing(note: FNote, saved: SavedDrawing, { componentId, isNoteShow
         overlay.className = "handwriting-drawing-overlay";
         const host = document.createElement("div");
         overlay.append(host);
-        document.body.append(overlay);
+        // Inside a dialog, such as a popup editor, the drawing joins its layer and its focus trap.
+        (getOwningModal() ?? document.body).append(overlay);
         let isChanged = false;
         let isSaving = false;
 
@@ -98,8 +99,15 @@ function showDrawing(note: FNote, saved: SavedDrawing, { componentId, isNoteShow
             host.inert = true;
             overlay.classList.add("saving");
             try {
-                if (!isNoteShown()) throw new Error("The note of the drawing is no longer open.");
                 const url = await saveDrawing(note.noteId, drawn, getThemedInk(overlay), componentId);
+                // The editor may have closed or moved to another note while the picture uploaded.
+                if (url && !isNoteShown()) {
+                    await appendToNote(note, url);
+                    toast.showMessage(t("handwriting.drawing_appended"));
+                    close();
+                    resolve(undefined);
+                    return;
+                }
                 close();
                 resolve(url);
             } catch (e) {
@@ -127,6 +135,25 @@ function showDrawing(note: FNote, saved: SavedDrawing, { componentId, isNoteShow
             reject(e);
         });
     });
+}
+
+/** The dialog that holds the focused editor, or else the topmost dialog that is shown. */
+function getOwningModal() {
+    const focused = document.activeElement?.closest<HTMLElement>(".modal.show");
+    if (focused) return focused;
+    const layer = (modal: HTMLElement) => parseInt(getComputedStyle(modal).zIndex, 10) || 0;
+    let top: HTMLElement | undefined;
+    for (const modal of document.querySelectorAll<HTMLElement>(".modal.show")) {
+        if (!top || layer(modal) >= layer(top)) top = modal;
+    }
+    return top;
+}
+
+/** Adds the image at `url` at the end of `note`, for a drawing whose editor is gone. */
+async function appendToNote(note: FNote, url: string) {
+    const blob = await note.getBlob();
+    const content = `${blob?.content ?? ""}<figure class="image"><img src="${url}"></figure>`;
+    await server.put(`notes/${note.noteId}/data`, { content });
 }
 
 /**
