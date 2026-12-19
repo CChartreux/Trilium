@@ -65,6 +65,9 @@ export interface ContextMenuHost {
  * carry a `replaceMisspelling` command rather than a handler — only the host that produced them
  * can commit one.
  */
+/** The longest selection offered as a term of the glossary, which a sentence or more is not. */
+const MAX_GLOSSARY_TERM_LENGTH = 60;
+
 export async function buildNoteContextMenuItems(
     target: ContextMenuTarget,
     host: ContextMenuHost
@@ -232,6 +235,17 @@ export async function buildNoteContextMenuItems(
                 }),
                 uiIcon: searchEngine.icon,
                 handler: () => host.openExternal(searchUrl)
+            });
+        }
+
+        if (selectionText.trim().length <= MAX_GLOSSARY_TERM_LENGTH) {
+            items.push({
+                title: t("electron_context_menu.add_to_glossary", { term: utils.escapeHtml(shortenedSelection) }),
+                uiIcon: "bx bx-book-bookmark",
+                handler: async () => {
+                    const { addGlossaryTerm } = await import("../services/glossary.js");
+                    await addGlossaryTerm(selectionText);
+                }
             });
         }
 

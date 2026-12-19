@@ -196,12 +196,15 @@ describe("buildNoteContextMenuItems", () => {
             "electron_context_menu.copy",
             "---",
             "electron_context_menu.search_online",
+            "electron_context_menu.add_to_glossary",
             "electron_context_menu.search_in_trilium"
         ]);
         expect(titles(submenu(items, "electron_context_menu.copy"))).toEqual([
             "electron_context_menu.copy",
             "electron_context_menu.copy-as-markdown"
         ]);
+        // A sentence is no term of the glossary.
+        expect(titles(await build({ selectionText: "word ".repeat(13) }))).not.toContain("electron_context_menu.add_to_glossary");
     });
 
     it("groups the copy and paste variants under rows that copy or paste on a click", async () => {
@@ -216,6 +219,7 @@ describe("buildNoteContextMenuItems", () => {
             "electron_context_menu.paste",
             "---",
             "electron_context_menu.search_online",
+            "electron_context_menu.add_to_glossary",
             "electron_context_menu.search_in_trilium"
         ]);
         expect(titles(submenu(items, "electron_context_menu.paste"))).toEqual([
@@ -323,6 +327,7 @@ describe("buildNoteContextMenuItems", () => {
         expect(titles(await build())).toEqual([
             "electron_context_menu.copy",
             "---",
+            "electron_context_menu.add_to_glossary",
             "electron_context_menu.search_in_trilium"
         ]);
     });
@@ -348,6 +353,7 @@ describe("buildNoteContextMenuItems", () => {
             "CASE",
             "---",
             "electron_context_menu.search_online",
+            "electron_context_menu.add_to_glossary",
             "electron_context_menu.search_in_trilium"
         ]);
     });
@@ -390,6 +396,7 @@ describe("buildNoteContextMenuItems", () => {
             "SEL",
             "---",
             "electron_context_menu.search_online",
+            "electron_context_menu.add_to_glossary",
             "electron_context_menu.search_in_trilium"
         ]);
         // The table's paste rows come after the paste variants and a separator.
@@ -418,6 +425,7 @@ describe("buildNoteContextMenuItems", () => {
             "SORT",
             "---",
             "electron_context_menu.search_online",
+            "electron_context_menu.add_to_glossary",
             "electron_context_menu.search_in_trilium"
         ]);
         expect(buildSortSelectionMenuItem)
@@ -1095,6 +1103,7 @@ describe("setupContextMenu (browser)", () => {
             "electron_context_menu.copy-link",
             "---",
             "electron_context_menu.search_online",
+            "electron_context_menu.add_to_glossary",
             "electron_context_menu.search_in_trilium"
         ]);
     });

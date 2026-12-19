@@ -177,6 +177,13 @@ function buildHiddenSubtreeDefinition(): HiddenSubtreeItem {
                 icon: "bx-package"
             },
             {
+                // The glossary: each text note below is a term, its title the term and its content the definition.
+                id: "_dictionaries",
+                title: t("hidden-subtree.dictionaries-title"),
+                type: "book",
+                icon: "bx-book-bookmark"
+            },
+            {
                 // place for user scripts hidden stuff (scripts should not create notes directly under hidden root)
                 id: "_userHidden",
                 title: t("hidden-subtree.user-hidden-title"),

@@ -61,6 +61,7 @@ import ImageDefaultAlignment from "./plugins/image_default_alignment.js";
 import ImageDefaultCaption from "./plugins/image_default_caption.js";
 import CodeBlockCaption from "./plugins/code_block_caption.js";
 import TrailingParagraph from "./plugins/trailing_paragraph.js";
+import Glossary from "./plugins/glossary.js";
 import ImageEditingSource from "./plugins/image_editing_source.js";
 import ClipboardPageStyles from "./plugins/clipboard_page_styles.js";
 import ClipboardPlainTextIndent from "./plugins/clipboard_plain_text_indent.js";
@@ -195,6 +196,7 @@ const TRILIUM_PLUGINS: typeof Plugin[] = [
     ImageDefaultCaption,
     CodeBlockCaption,
     TrailingParagraph,
+    Glossary,
     ImageEditingSource,
     ClipboardBareImage,
     ClipboardPageStyles,

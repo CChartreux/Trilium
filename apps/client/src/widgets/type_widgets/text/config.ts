@@ -29,6 +29,7 @@ import { formatCustomDateTime } from "../../../services/dayjs.js";
 import { prompt } from "../../../services/dialog.js";
 import { isExperimentalFeatureEnabled } from "../../../services/experimental_features.js";
 import froca from "../../../services/froca.js";
+import { getGlossaryConfig } from "../../../services/glossary.js";
 import { t } from "../../../services/i18n.js";
 import imageService from "../../../services/image.js";
 import { embedReferenceImageAsDataUrl } from "../../../services/image_embed.js";
@@ -352,6 +353,7 @@ export async function buildConfig(opts: BuildEditorOptions): Promise<EditorConfi
             saveNow: bindHostCommand(opts, "saveNoteDetailNow")
         },
         slashCommand: buildSlashCommandConfig(),
+        glossary: getGlossaryConfig(),
         blockDragHandle: { openInsertMenu: openSlashCommandMenu },
         snippets: {
             definitions: opts.templates

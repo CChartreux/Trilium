@@ -3319,6 +3319,7 @@
     "paste": "Paste",
     "paste-as-plain-text": "Paste as plain text",
     "search_in_trilium": "Search for \"{{term}}\" in Trilium",
+    "add_to_glossary": "Add \"{{term}}\" to the glossary...",
     "search_online": "Search for \"{{term}}\" with {{searchEngine}}"
   },
   "image_context_menu": {
@@ -6538,5 +6539,11 @@
     "figure": "Figure",
     "table": "Table",
     "listing": "Listing"
+  },
+  "glossary": {
+    "add_title": "Add to the glossary",
+    "edit_title": "Edit the glossary entry",
+    "definition_of": "Definition of \"{{term}}\":",
+    "saved": "Saved \"{{term}}\" in the glossary."
   }
 }

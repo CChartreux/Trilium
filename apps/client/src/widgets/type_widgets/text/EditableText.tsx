@@ -24,6 +24,7 @@ import { consumeBlockReference } from "../../../services/block_reference";
 import { consumeBookmark } from "../../../services/bookmark_jump";
 import dialog from "../../../services/dialog";
 import froca from "../../../services/froca";
+import { handleGlossaryChanges } from "../../../services/glossary";
 import { t } from "../../../services/i18n";
 import link, { parseNavigationStateFromUrl, type ViewScope } from "../../../services/link";
 import {
@@ -387,6 +388,7 @@ export default function EditableText({
     }, []);
 
     useTriliumEvent("entitiesReloaded", ({ loadResults }) => {
+        handleGlossaryChanges(loadResults);
         const editor = editorRef.current;
         if (editor && note) {
             notifyAttachmentChanges(
