@@ -2128,7 +2128,6 @@
     "triliumnext-light": "Light",
     "triliumnext-dark": "Dark",
     "modern_themes": "Modern",
-    "notion_themes": "Notion (SiYuan)",
     "legacy_themes": "Legacy",
     "custom_themes": "Custom",
     "recommended": "Recommended",
@@ -3123,6 +3122,13 @@
     "print_report_collection_details_button": "See details",
     "print_report_collection_details_ignored_notes": "Ignored notes"
   },
+  "note_tags": {
+    "add": "Add tag",
+    "placeholder": "Tag or group/tag",
+    "remove": "Remove the tag {{tag}}",
+    "search_tag": "Notes tagged {{tag}}",
+    "search_group": "Notes with a tag in {{group}}"
+  },
   "note_title": {
     "placeholder": "type note's title here...",
     "created_on": "Created on <Value />",
@@ -3594,6 +3600,42 @@
   "content_widget": {
     "unknown_widget": "Unknown widget for \"{{id}}\"."
   },
+  "extensions": {
+    "install": "Install",
+    "install_from_file": "From a .zip file...",
+    "install_from_url": "From GitHub or GitLab...",
+    "install_from_url_message": "The link of a GitHub or GitLab repository, of one of its releases, or of a .zip file.",
+    "install_warning": "Extensions run code with full access to your notes. Only install extensions from people you trust.",
+    "install_failed": "Could not install the extension: {{message}}",
+    "installed": "{{name}} was installed.",
+    "downloading": "Downloading the extension...",
+    "updated": "{{name}} was updated to {{version}}.",
+    "up_to_date": "{{name}} is up to date.",
+    "tab_plugins": "Plugins",
+    "tab_themes": "Themes",
+    "no_plugins": "No plugins are installed. Install one from a .zip file or from GitHub or GitLab.",
+    "no_themes": "No themes are installed. Install one from a .zip file or from GitHub or GitLab.",
+    "installed_heading": "Installed extensions",
+    "by_author": "by {{author}}",
+    "downloads": "Downloads",
+    "download_count_one": "{{formatted}} download",
+    "download_count_other": "{{formatted}} downloads",
+    "downloads_unknown": "Not counted",
+    "release_date": "Release date",
+    "theme_in_use": "In use",
+    "use_theme": "Use",
+    "menu": "Extension actions",
+    "settings": "Settings...",
+    "settings_title": "Settings of {{name}}",
+    "save": "Save",
+    "update": "Check for updates",
+    "open_repository": "Repository",
+    "uninstall": "Uninstall",
+    "uninstall_confirm": "Uninstall {{name}}? Its settings are removed with it.",
+    "reload_to_apply": "Reload the app to apply the changes.",
+    "reload": "Reload",
+    "backend_scripting_disabled": "Backend scripting is turned off on this instance, so the backend code of these extensions does not run. Set [Security] backendScriptingEnabled=true in config.ini to allow it."
+  },
   "content_manager": {
     "category_backend_scripts": "Backend Scripts",
     "category_frontend_scripts": "Frontend Scripts",
@@ -3864,6 +3906,14 @@
   "editorfeatures": {
     "align_images_left": "Align new images to the left",
     "align_images_left_description": "Images and drawings you add go to the left instead of the center. You can still move each one from its toolbar, and images already in your notes stay where they are.",
+    "image_captions": "Add a caption to new images",
+    "image_captions_description": "Images and drawings you add get an empty caption to type into. An image whose caption you leave empty shows none in the note.",
+    "number_headings": "Number headings",
+    "number_headings_description": "Shows the place of each heading in the outline, such as 1.2, in front of it. Not shown with the Markdown heading style.",
+    "number_blocks": "Number figures, tables, code and equations",
+    "number_blocks_description": "Labels images as Figure 1, Figure 2, tables as Table 1, code blocks as Listing 1 and display math as (1), each counted on its own. Math within a line is not numbered.",
+    "text_scale": "Text size",
+    "text_scale_description": "Makes the text of text notes larger or smaller without changing the width of the note.",
     "title": "Features",
     "mathlive_enabled": "MathLive visual editor",
     "mathlive_description": "Math equations can be edited using a visual editor.",
@@ -5041,6 +5091,7 @@
       "more-actions": "More actions",
       "handwriting": "Handwriting",
       "edit-handwriting": "Edit handwriting",
+      "describe-this-code": "Describe this code",
       "editable": "Editable",
       "write-or-draw-by-hand-and-insert-it-as-an-image": "Write or draw by hand and insert it as an image.",
       "tabs": "Tabs",
@@ -5703,6 +5754,11 @@
   "hide_keyboard_button": {
     "title": "Hide keyboard",
     "close_menu": "Close menu"
+  },
+  "virtual_keyboard_settings": {
+    "title": "Keyboard",
+    "disabled": "Turn off the on-screen keyboard",
+    "disabled_description": "The on-screen keyboard stays closed on this device when you tap into a note or a text box. The cursor still shows, so you can write with a hardware keyboard or a pen."
   },
   "sort_selection": {
     "sort_blocks": "Sort blocks",

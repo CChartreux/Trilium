@@ -9,6 +9,7 @@ import { generateTaskStateCss } from "./task_states";
 import optionService from "./options";
 import { getCurrentLocale } from "./i18n";
 import attributes from "./attributes";
+import { getExtensionNotesWithLabel } from "./extensions";
 import BNote from "../becca/entities/bnote";
 import { getPlatform } from "./platform";
 import { isSetupAuthRequired, isSetupSecondFactorRequired } from "./setup_auth";
@@ -135,8 +136,7 @@ function getPreloadFonts(assetPath: string, theme: string, themeBase: string | u
     return fonts;
 }
 
-const NOTION_THEMES = [ "siyuan-notion", "siyuan-notion-light", "siyuan-notion-dark" ];
-const NEXT_THEMES = [ "next", "next-light", "next-dark", ...NOTION_THEMES, "eink" ];
+const NEXT_THEMES = [ "next", "next-light", "next-dark", "eink" ];
 
 function isNextTheme(theme: string | undefined) {
     return !!theme && NEXT_THEMES.includes(theme);
@@ -152,7 +152,7 @@ export function isNextBasedTheme(theme: string) {
 }
 
 function getAppCssNoteIds() {
-    return attributes.getNotesWithLabel("appCss").map((note) => note.noteId);
+    return [ ...attributes.getNotesWithLabel("appCss"), ...getExtensionNotesWithLabel("appCss") ].map((note) => note.noteId);
 }
 
 function getThemeCssUrl(theme: string, assetPath: string, themeNote: BNote | null) {
@@ -169,27 +169,28 @@ function getThemeCssUrl(theme: string, assetPath: string, themeNote: BNote | nul
         return `${assetPath}/stylesheets/theme-next-light.css`;
     } else if (theme === "next-dark") {
         return `${assetPath}/stylesheets/theme-next-dark.css`;
-    } else if (theme === "siyuan-notion" || theme === "siyuan-notion-light") {
-        return `${assetPath}/stylesheets/theme-notion-light.css`;
-    } else if (theme === "siyuan-notion-dark") {
-        return `${assetPath}/stylesheets/theme-notion-dark.css`;
     } else if (theme === "eink") {
         return `${assetPath}/stylesheets/theme-eink.css`;
     } else if (!getPlatform().getEnv("TRILIUM_SAFE_MODE") && themeNote) {
-        return `api/notes/download/${themeNote.noteId}`;
+        return getThemeNoteCssUrl(themeNote);
     }
     // baseline light theme
     return false;
 }
 
 function getCustomThemeCssUrl(theme: string, themeNote: BNote | null) {
-    if (["auto", "light", "dark", "next", "next-light", "next-dark", ...NOTION_THEMES, "eink"].includes(theme)) {
+    if (["auto", "light", "dark", "next", "next-light", "next-dark", "eink"].includes(theme)) {
         return undefined;
     }
 
     if (!getPlatform().getEnv("TRILIUM_SAFE_MODE") && themeNote) {
-        return `api/notes/download/${themeNote.noteId}`;
+        return getThemeNoteCssUrl(themeNote);
     }
 
     return undefined;
+}
+
+/** The address of the stylesheet of `themeNote`, which names its content so a cached copy of an older one is not used. */
+export function getThemeNoteCssUrl(themeNote: BNote) {
+    return `api/notes/download/${themeNote.noteId}?v=${themeNote.blobId ?? ""}`;
 }

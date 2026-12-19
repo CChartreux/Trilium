@@ -1,12 +1,10 @@
 import type { UserTheme } from "@triliumnext/commons";
 
-import { readCssVar } from "../utils/css-var.js";
-import { isDarkColor } from "../utils/dark_color.js";
+import { isDarkColor, readCssVar } from "../utils/css-var.js";
 
 export function getThemeStyle(): "auto" | "light" | "dark" {
     const configuredTheme = window.glob?.theme;
-    if (configuredTheme === "auto" || configuredTheme === "next"
-        || configuredTheme === "siyuan-notion") {
+    if (configuredTheme === "auto" || configuredTheme === "next") {
         return "auto";
     }
 
@@ -14,13 +12,19 @@ export function getThemeStyle(): "auto" | "light" | "dark" {
         return configuredTheme;
     }
 
-    if (configuredTheme === "next-light" || configuredTheme === "siyuan-notion-light"
-        || configuredTheme === "eink") {
+    if (configuredTheme === "next-light" || configuredTheme === "eink") {
         return "light";
     }
 
-    if (configuredTheme === "next-dark" || configuredTheme === "siyuan-notion-dark") {
+    if (configuredTheme === "next-dark") {
         return "dark";
+    }
+
+    // A custom theme drawn over a Next theme has the color scheme of that theme. It is known before
+    // the stylesheet of the theme loads, which the canvas and the code editors read from at once.
+    const themeBase = window.glob?.themeBase;
+    if (themeBase === "next-light" || themeBase === "next-dark") {
+        return themeBase === "next-dark" ? "dark" : "light";
     }
 
     const style = window.getComputedStyle(document.body);
@@ -35,7 +39,7 @@ export function getThemeStyle(): "auto" | "light" | "dark" {
 export function getEffectiveThemeStyle(): "light" | "dark" {
     const themeStyle = getThemeStyle();
     if (themeStyle === "auto") {
-        return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        return prefersDarkScheme() ? "dark" : "light";
     }
 
     return themeStyle === "dark" ? "dark" : "light";
@@ -44,6 +48,8 @@ export function getEffectiveThemeStyle(): "light" | "dark" {
 export interface StylesheetRef {
     href: string;
     media?: string;
+    /** Whether the stylesheet applies in a dark color scheme of the system, which `media` then tells. */
+    isSystemDark?: boolean;
 }
 
 type ThemeBase = "next" | "next-light" | "next-dark";
@@ -53,8 +59,7 @@ type ThemeBase = "next" | "next-light" | "next-dark";
  * `eink` is not a choice of the theme option: the E-ink mode applies it over whatever is chosen.
  */
 const BUILTIN_THEMES = new Set([
-    "auto", "light", "dark", "next", "next-light", "next-dark",
-    "siyuan-notion", "siyuan-notion-light", "siyuan-notion-dark", "eink"
+    "auto", "light", "dark", "next", "next-light", "next-dark", "eink"
 ]);
 
 /** Marks the always-present baseline `theme-light.css` link, used as the insertion anchor when swapping themes. */
@@ -65,7 +70,7 @@ const THEME_STYLESHEET_ATTR = "data-theme-stylesheet";
 
 export function getConfiguredThemeStylesheets(stylesheetsPath: string, theme: string, customThemeCssUrl?: string): StylesheetRef[] {
     if (theme === "auto") {
-        return [{ href: `${stylesheetsPath}/theme-dark.css`, media: "(prefers-color-scheme: dark)" }];
+        return [{ href: `${stylesheetsPath}/theme-dark.css`, media: getDarkSchemeMedia(), isSystemDark: true }];
     }
 
     if (theme === "dark") {
@@ -75,7 +80,7 @@ export function getConfiguredThemeStylesheets(stylesheetsPath: string, theme: st
     if (theme === "next") {
         return [
             { href: `${stylesheetsPath}/theme-next-light.css` },
-            { href: `${stylesheetsPath}/theme-next-dark.css`, media: "(prefers-color-scheme: dark)" }
+            { href: `${stylesheetsPath}/theme-next-dark.css`, media: getDarkSchemeMedia(), isSystemDark: true }
         ];
     }
 
@@ -85,24 +90,6 @@ export function getConfiguredThemeStylesheets(stylesheetsPath: string, theme: st
 
     if (theme === "next-dark") {
         return [{ href: `${stylesheetsPath}/theme-next-dark.css` }];
-    }
-
-    // The colors and shapes of the Notion theme, over the Next theme of the same color scheme.
-    if (theme === "siyuan-notion") {
-        return [
-            { href: `${stylesheetsPath}/theme-next-light.css` },
-            { href: `${stylesheetsPath}/theme-next-dark.css`, media: "(prefers-color-scheme: dark)" },
-            { href: `${stylesheetsPath}/theme-notion-light.css`, media: "(prefers-color-scheme: light)" },
-            { href: `${stylesheetsPath}/theme-notion-dark.css`, media: "(prefers-color-scheme: dark)" }
-        ];
-    }
-
-    if (theme === "siyuan-notion-light" || theme === "siyuan-notion-dark") {
-        const scheme = theme === "siyuan-notion-light" ? "light" : "dark";
-        return [
-            { href: `${stylesheetsPath}/theme-next-${scheme}.css` },
-            { href: `${stylesheetsPath}/theme-notion-${scheme}.css` }
-        ];
     }
 
     if (theme === "eink") {
@@ -165,6 +152,9 @@ export function createStylesheetLink(ref: StylesheetRef, opts?: { base?: boolean
     linkEl.rel = "stylesheet";
     if (ref.media) {
         linkEl.media = ref.media;
+    }
+    if (ref.isSystemDark) {
+        linkEl.setAttribute(SYSTEM_SCHEME_ATTR, "");
     }
     if (opts?.base) {
         linkEl.setAttribute(THEME_BASE_ATTR, "true");
@@ -265,7 +255,7 @@ export async function applyThemeFromOptions() {
     const match = userThemes.find((userTheme) => userTheme.val === theme);
     applyTheme(
         theme,
-        match ? `api/notes/download/${match.noteId}` : undefined,
+        match?.cssUrl,
         match?.appThemeBase
     );
 }
@@ -422,4 +412,37 @@ function waitForStylesheets(links: HTMLLinkElement[]): Promise<boolean> {
             link.addEventListener("error", onSettled, { once: true });
         }
     });
+}
+
+/** The media query of the stylesheets an auto theme loads in a dark color scheme. */
+const DARK_SCHEME_QUERY = "(prefers-color-scheme: dark)";
+
+/**
+ * The color scheme of the system as the Android app passes it on (see `MainActivity`), whose
+ * WebView can report `prefers-color-scheme: light` in a dark system while the system darkens the
+ * page itself. Unset elsewhere, where the media query tells.
+ */
+let systemColorScheme: "light" | "dark" | undefined = window.__triliumSystemColorScheme;
+
+window.__triliumSetSystemColorScheme = (scheme) => {
+    if (scheme === systemColorScheme) return;
+    systemColorScheme = scheme;
+    const media = getDarkSchemeMedia();
+    for (const link of document.head.querySelectorAll<HTMLLinkElement>(`link[${THEME_STYLESHEET_ATTR}][${SYSTEM_SCHEME_ATTR}]`)) {
+        link.media = media;
+    }
+    updateColorSchemeClasses();
+    reconcileEffectiveThemeStyle();
+};
+
+/** Marks a theme stylesheet that an auto theme loads in a dark color scheme. */
+const SYSTEM_SCHEME_ATTR = "data-system-dark";
+
+function prefersDarkScheme() {
+    return systemColorScheme ? systemColorScheme === "dark" : !!window.matchMedia?.(DARK_SCHEME_QUERY).matches;
+}
+
+function getDarkSchemeMedia() {
+    if (!systemColorScheme) return DARK_SCHEME_QUERY;
+    return systemColorScheme === "dark" ? "all" : "not all";
 }

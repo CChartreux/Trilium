@@ -370,6 +370,16 @@ export interface OptionDefinitions extends KeyboardShortcutsOptions<KeyboardActi
     textNoteStickyTableHeadersEnabled: boolean;
     /** Whether images added to text notes go to the left rather than to the center. Synced. */
     textNoteAlignImagesLeft: boolean;
+    /** Whether an image added to a text note starts with an empty caption. Synced. */
+    textNoteImageCaptions: boolean;
+    /** Whether the headings of text notes show their number, such as `1.2`. Synced. */
+    textNoteNumberHeadings: boolean;
+    /** Whether images, tables, code blocks and display math of text notes are numbered. Synced. */
+    textNoteNumberBlocks: boolean;
+    /** The size of the text of text notes, in percent, which leaves the width of the content alone. */
+    textNoteTextScale: number;
+    /** Whether the on-screen keyboard stays closed on this device, for a hardware keyboard or a pen. */
+    virtualKeyboardDisabled: boolean;
     /** Whether a note just created opens in a tab of its own rather than in the current one. Synced. */
     openCreatedNotesInNewTab: boolean;
     /** Whether a click on an existing note opens it in a tab of its own instead of the current one. */

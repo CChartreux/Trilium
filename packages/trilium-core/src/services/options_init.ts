@@ -295,7 +295,6 @@ const defaultOptions: DefaultOption[] = [
             switch (optionsMap.theme) {
                 case "light":
                 case "next-light":
-                case "siyuan-notion-light":
                     return "default:vs-code-light";
                 case "dark":
                 case "next-dark":
@@ -376,6 +375,11 @@ const defaultOptions: DefaultOption[] = [
     { name: "textNoteLinkDetailsRetrievalEnabled", value: "true", isSynced: true },
     { name: "textNoteStickyTableHeadersEnabled", value: "true", isSynced: false },
     { name: "textNoteAlignImagesLeft", value: "false", isSynced: true },
+    { name: "textNoteImageCaptions", value: "true", isSynced: true },
+    { name: "textNoteNumberHeadings", value: "true", isSynced: true },
+    { name: "textNoteNumberBlocks", value: "true", isSynced: true },
+    { name: "textNoteTextScale", value: "100", isSynced: false },
+    { name: "virtualKeyboardDisabled", value: "false", isSynced: false },
     { name: "openCreatedNotesInNewTab", value: "false", isSynced: true },
     { name: "openClickedNotesInNewTab", value: "false", isSynced: true },
     // Off: the tags this carries are the ones the editor has no feature for, and GHS's handling of
@@ -500,7 +504,8 @@ const DEVICE_OPTIONS_TAKING_THEIR_DEFAULT = [
     "notificationsSilent", "handwritingFingerDrawing", "handwritingTwoFingerUndo",
     "handwritingPressureSensitivity", "handwritingEraserMode", "handwritingInkSettings",
     "reminderHeldSince", "reminderPullHolds", "reminderServerHolds", "reminderPushHolds",
-    "reminderAnnounced", "systemNotifications"
+    "reminderAnnounced", "systemNotifications", "textNoteTextScale",
+    "virtualKeyboardDisabled"
 ] as const satisfies readonly OptionNames[];
 
 /**

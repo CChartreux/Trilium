@@ -58,6 +58,9 @@ import HandwritingDrawing from "./plugins/handwriting_drawing.js";
 import ClipboardBareImage from "./plugins/clipboard_bare_image.js";
 import ClipboardImageEmbed from "./plugins/clipboard_image_embed.js";
 import ImageDefaultAlignment from "./plugins/image_default_alignment.js";
+import ImageDefaultCaption from "./plugins/image_default_caption.js";
+import CodeBlockCaption from "./plugins/code_block_caption.js";
+import TrailingParagraph from "./plugins/trailing_paragraph.js";
 import ImageEditingSource from "./plugins/image_editing_source.js";
 import ClipboardPageStyles from "./plugins/clipboard_page_styles.js";
 import ClipboardPlainTextIndent from "./plugins/clipboard_plain_text_indent.js";
@@ -189,6 +192,9 @@ const TRILIUM_PLUGINS: typeof Plugin[] = [
     HandwritingDrawing,
     ClipboardImageEmbed,
     ImageDefaultAlignment,
+    ImageDefaultCaption,
+    CodeBlockCaption,
+    TrailingParagraph,
     ImageEditingSource,
     ClipboardBareImage,
     ClipboardPageStyles,

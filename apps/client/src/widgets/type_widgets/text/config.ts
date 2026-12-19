@@ -332,6 +332,9 @@ export async function buildConfig(opts: BuildEditorOptions): Promise<EditorConfi
         imageDefaultAlignment: {
             isLeft: () => options.is("textNoteAlignImagesLeft")
         },
+        imageDefaultCaption: {
+            isEnabled: () => options.is("textNoteImageCaptions")
+        },
         handwritingDrawing: opts.getNoteId && {
             async edit(src) {
                 const noteId = opts.getNoteId?.();

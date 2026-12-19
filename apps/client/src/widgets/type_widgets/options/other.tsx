@@ -5,6 +5,7 @@ import { useMemo, useState } from "preact/hooks";
 
 import { t } from "../../../services/i18n";
 import search from "../../../services/search";
+import { isMobile } from "../../../services/utils";
 import { NO_SEARCH_ENGINE, SEARCH_ENGINE_PRESETS } from "../../../services/search_engine";
 import server from "../../../services/server";
 import toast from "../../../services/toast";
@@ -24,6 +25,7 @@ export default function OtherSettings() {
         <>
             <OptionsPageHeader />
             <NewNoteSettings />
+            {isMobile() && <VirtualKeyboardSettings />}
             <CanvasSettings />
             <SearchSettings />
             <SearchEngineSettings />
@@ -56,6 +58,22 @@ function NewNoteSettings() {
                 description={t("new_note_settings.open_clicked_in_new_tab_description")}
             >
                 <FormToggle currentValue={opensClickedInNewTab} onChange={setOpensClickedInNewTab} />
+            </OptionCardSection>
+        </Card>
+    );
+}
+
+function VirtualKeyboardSettings() {
+    const [ isDisabled, setDisabled ] = useTriliumOptionBool("virtualKeyboardDisabled");
+
+    return (
+        <Card heading={t("virtual_keyboard_settings.title")}>
+            <OptionCardSection
+                name="virtual-keyboard-disabled"
+                label={t("virtual_keyboard_settings.disabled")}
+                description={t("virtual_keyboard_settings.disabled_description")}
+            >
+                <FormToggle currentValue={isDisabled} onChange={setDisabled} />
             </OptionCardSection>
         </Card>
     );
