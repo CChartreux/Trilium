@@ -927,7 +927,7 @@
     "reminder_notify_before_start": "When the notification about the start comes: <code>on</code> for the start itself, a time before it such as <code>1d</code> or <code>1h30m</code>, or <code>off</code> for none. Each label of this name adds a notification.",
     "reminder_notify_before_end": "Adds a notification about the end of the event: <code>on</code> for the end itself, or a time before it such as <code>10m</code>. <code>off</code> disables one that the note inherits.",
     "reminder_priority": "How much attention the reminder asks for: <code>low</code>, <code>medium</code> or <code>high</code>. Without it, the priority is <code>medium</code>.",
-    "reminder_snooze": "The delay that Snooze offers first, such as <code>10m</code>. Without it, Snooze offers the delay set in the Notifications options.",
+    "reminder_snooze": "The delay that a <i>Custom</i> snooze starts from, such as <code>10m</code>. Without it, the delay is 10 minutes.",
     "reminder_ask_for_reschedule": "Asks for a new date when you dismiss the reminder. It does nothing for a reminder that repeats, and <code>false</code> turns off one that the note inherits.",
     "reminder_track_ongoing_progress": "Meant for showing how far an event has run. It has no effect yet.",
     "reminder_description": "The text of the reminder. Without it, the reminder shows the date of the event.",
@@ -1260,7 +1260,9 @@
     "time_picker": {
       "hour": "Hour",
       "minute": "Minute",
-      "period": "AM or PM"
+      "period": "AM or PM",
+      "clear": "Clear time",
+      "not_set": "Not set"
     }
   },
   "close_pane_button": {
@@ -4272,7 +4274,8 @@
   "modal": {
     "close": "Close",
     "cancel": "Cancel",
-    "help_title": "Display more information about this screen"
+    "help_title": "Display more information about this screen",
+    "back": "Back"
   },
   "wizard": {
     "back": "Back",
@@ -5984,10 +5987,6 @@
     "reminder_time_zone_unknown": "This time zone is unknown, so no reminder is shown. Choose another one.",
     "reminder_all_day_time": "All-day reminders",
     "reminder_all_day_time_description": "The time at which a reminder without a time is shown.",
-    "reminder_all_day_time_invalid": "Enter a time.",
-    "reminder_default_snooze": "Default snooze",
-    "reminder_default_snooze_description": "The delay that Snooze offers when a reminder sets none, such as 10m or 1h 30m.",
-    "reminder_default_snooze_invalid": "Enter a delay such as 10m, 1h 30m or 1d.",
     "system_notifications": "System notifications",
     "system_notifications_description": "Shows alerts as system notifications, also while Trilium is in the tray. Notifications about protected notes show only their public text.",
     "test_system_notification": "Show a test notification",
@@ -6442,11 +6441,9 @@
   },
   "reminders": {
     "snooze_title": "Snooze reminder",
-    "snooze_message": "Snooze for how long? For example 10m, 1h 30m or 1d.",
+    "snooze_tomorrow": "Tomorrow",
+    "snooze_next_week": "Next week",
     "reschedule_title": "Reschedule reminder",
-    "reschedule_entry_message": "Move this calendar entry and the reminders that use its date to:",
-    "reschedule_message": "Move this reminder to:",
-    "start_invalid": "Enter a date such as 2030-01-31 or 2030-01-31 09:00.",
     "date_passed": "This date has passed. Enter a later one.",
     "changed_elsewhere": "This reminder was changed on another device, so its date was not changed.",
     "read_only": "The database is read-only, so the reminder cannot be answered.",
@@ -6476,7 +6473,8 @@
     "track_progress": "Track ongoing progress",
     "request_reschedule": "Request reschedule",
     "priority": "Priority",
-    "off": "Off"
+    "off": "Off",
+    "snooze": "Snooze"
   },
   "always_light_switch": {
     "title": "Always light"
@@ -6504,10 +6502,10 @@
     "add_another": "Add another reminder",
     "edit": "Edit",
     "delete": "Delete",
-    "ok": "OK",
+    "create": "Create",
+    "save": "Save",
     "description": "Reminder description (optional)",
-    "notify": "Notify",
-    "notify_at_end": "Notify at the end",
+    "notify": "Notify at start",
     "more_options": "More options",
     "next": "Next: {{time}}",
     "expired": "Expired",
@@ -6518,14 +6516,12 @@
     "invalid_hint": "This reminder can't be read. Change its #reminder label in the attributes of the note, or delete it.",
     "notifications_off": "Both notifications are off.",
     "longhand_notice": "Changing the date and time will also move the calendar event to the new date.",
-    "no_end_hint": "Set an end date or an end time first.",
-    "no_start_time_hint": "Set a start time first.",
-    "invalid_date": "Enter a valid date.",
-    "invalid_time": "Enter a valid time.",
-    "end_before_start": "The end comes before the start.",
+    "no_end_hint": "Set an end first.",
     "unsupported_rule": "Reminders support only the rules that the fields of Repeats can set.",
     "too_long": "This reminder is too long. Shorten its description.",
-    "date_range": "{{start}} → {{end}}"
+    "date_range": "{{start}} → {{end}}",
+    "notify_at_end": "Notify at end",
+    "renew_schedule": "Renew the schedule for this reminder"
   },
   "time_input": {
     "open_picker": "Open time picker",
@@ -6545,5 +6541,20 @@
     "edit_title": "Edit the glossary entry",
     "definition_of": "Definition of \"{{term}}\":",
     "saved": "Saved \"{{term}}\" in the glossary."
+  },
+  "duration_picker": {
+    "duration": "Duration",
+    "amount": "Amount",
+    "unit": "Unit",
+    "minutes_one": "minute",
+    "minutes_other": "minutes",
+    "hours_one": "hour",
+    "hours_other": "hours",
+    "days_one": "day",
+    "days_other": "days",
+    "months_one": "month",
+    "months_other": "months",
+    "open_picker": "Open duration picker",
+    "choose_duration": "Choose a duration"
   }
 }

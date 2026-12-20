@@ -13,7 +13,7 @@ import { isMobile } from "../../services/utils";
 import { DropdownPanel, type DropdownCloseReason, type DropdownHandle } from "./Dropdown";
 import FormTextBox from "./FormTextBox";
 import { useUniqueName } from "./hooks/dom";
-import { isInsideOrOwned } from "./open_popups";
+import { getTabStops, isInsideOrOwned } from "./open_popups";
 
 /** The props that the host of a picker input sets, whatever the kind of the input. */
 export interface PickerFieldProps {
@@ -23,17 +23,27 @@ export interface PickerFieldProps {
     onChange(value: string | null): void;
     /** Whether the field must have a value. Empty text is then not valid. */
     isRequired?: boolean;
+    /**
+     * A value that an empty field shows in place of its format, in the forms of `value`: on mobile,
+     * dimmed on the button.
+     */
+    placeholderValue?: string;
     /** Also turns off the button, the keys of the dropdown and the picks. */
     disabled?: boolean;
     /** Also turns off the button, the keys of the dropdown and the picks. */
     readOnly?: boolean;
+    /**
+     * The id of the text field, or on mobile of the button. `OptionCardSection` and `FormGroup` set
+     * it to bind their label.
+     */
+    id?: string;
     className?: string;
     /**
-     * Merged onto the text field, or on mobile onto the button: `id`, `aria-label`, `tabIndex`,
-     * data attributes. A `readOnly` or `disabled` here counts as the prop of the same name.
+     * Merged onto the text field, or on mobile onto the button: `aria-label`, `tabIndex`, data
+     * attributes. A `readOnly` or `disabled` here counts as the prop of the same name.
      */
     inputProps?: Omit<LooseInputHTMLAttributes<HTMLInputElement>,
-        "value" | "type" | "id" | "onChange" | "onInput" | "onBlur"> & { id?: string };
+        "value" | "type" | "id" | "onChange" | "onInput" | "onBlur">;
     inputRef?: RefObject<HTMLInputElement | null>;
 }
 
@@ -75,9 +85,12 @@ export interface FieldKind<P extends PickerFieldProps, Draft, Picks extends obje
 /** What the picks of a kind read and change. */
 export interface FieldEditor<P, Draft> {
     getProps(): P;
-    /** The text that the field shows: the text of the edit, or else the text of `value`. */
+    /**
+     * The text that the field shows: the text of the edit, or else the text of `value` or of a
+     * commit in the same update.
+     */
     getText(): string;
-    /** The draft of the edit, or else the draft of `value`. */
+    /** The draft of the edit, or else the draft of `value` or of a commit in the same update. */
     getDraft(): Draft;
     /** Whether the field is read-only or disabled, which turns off the picks. */
     isLocked(): boolean;
@@ -94,6 +107,8 @@ export interface PickerField {
     inputRef: RefObject<HTMLInputElement | null>;
     /** The text that the field shows. */
     text: string;
+    /** The text of `placeholderValue`, or an empty string. */
+    placeholderText: string;
     isEditing: boolean;
     isValid: boolean;
     /** Why the field fails, or an empty string. */
@@ -149,6 +164,11 @@ export interface PickerInputProps {
     children?: ComponentChildren;
 }
 
+/** The gap, in pixels, between the field and the tip of the dropdown's arrow. */
+const ARROW_GAP = 3;
+/** The width of the field's focus outline: `.input-group:focus-within` in theme-next/forms.css. */
+const FOCUS_OUTLINE_WIDTH = 3;
+
 /**
  * A text field with a button that opens a picker in a dropdown: the view of `DateInput` and
  * `TimeInput`. It renders the state of `usePickerField()` and `usePickerDropdown()`. On mobile, a
@@ -158,7 +178,7 @@ export default function PickerInput({
     kindClassName, props, field, dropdown, rootRef, hasDropdown, isActive, onActivate, icon,
     openLabel, chooseLabel, placeholder, example, children
 }: PickerInputProps) {
-    const { className, inputProps } = props;
+    const { id, className, inputProps } = props;
     const frameRef = useRef<HTMLDivElement>(null);
     const { inputRef } = field;
     const descriptionId = useUniqueName("picker-input-description");
@@ -167,7 +187,10 @@ export default function PickerInput({
     const isMobileForm = isMobile();
     const isLocked = field.isReadOnly || field.isDisabled;
     const describedBy = field.isMarkShown ? `${descriptionId} ${messageId}` : descriptionId;
-    const buttonText = field.text || chooseLabel;
+    const isPlaceholderShown = !field.text && !!field.placeholderText;
+    const buttonText = field.text || field.placeholderText || chooseLabel;
+    const buttonClassName = clsx("picker-input-button",
+        isPlaceholderShown && "picker-input-placeholder");
     const buttonTitle = `${openLabel} (${joinShortcut(formatShortcut("F4"))})`;
     const buttonAttributes = getButtonAttributes(inputProps);
 
@@ -216,15 +239,18 @@ export default function PickerInput({
         >
             {isMobileForm && hasDropdown && (
                 <DropdownPanel
-                    id={inputProps?.id}
+                    id={id}
                     dropdownRef={dropdown.ref}
                     mobileBottomSheet
+                    placement="bottom"
+                    hasArrow
+                    offset={ARROW_GAP}
                     hasPopup="dialog"
                     autoClose="outside"
                     ready={dropdown.isLoaded}
                     text={buttonText}
                     hideToggleArrow
-                    buttonClassName="picker-input-button"
+                    buttonClassName={buttonClassName}
                     buttonProps={{
                         ...buttonAttributes,
                         "aria-describedby": describedBy,
@@ -244,7 +270,8 @@ export default function PickerInput({
                 <button
                     type="button"
                     {...buttonAttributes}
-                    className="btn select-button picker-input-button"
+                    id={id}
+                    className={clsx("btn select-button", buttonClassName)}
                     disabled={field.isDisabled}
                     aria-describedby={describedBy}
                     onClick={() => onActivate?.()}
@@ -256,9 +283,10 @@ export default function PickerInput({
                 <div ref={frameRef} className="input-group picker-input-frame">
                     <FormTextBox
                         {...inputProps}
+                        id={id}
                         inputRef={inputRef}
                         currentValue={field.text}
-                        placeholder={placeholder}
+                        placeholder={field.placeholderText || placeholder}
                         autocomplete="off"
                         spellcheck={false}
                         autocapitalize="off"
@@ -287,7 +315,9 @@ export default function PickerInput({
                             dropdownRef={dropdown.ref}
                             anchorRef={frameRef}
                             hasPopup="dialog"
-                            placement="bottom-start"
+                            placement="bottom"
+                            hasArrow
+                            offset={FOCUS_OUTLINE_WIDTH + ARROW_GAP}
                             autoClose="outside"
                             ready={dropdown.isLoaded}
                             icon={icon}
@@ -334,7 +364,10 @@ interface FieldState<Draft> {
     draft: Draft;
     /** Whether the mark shows while the field fails. */
     isMarked: boolean;
-    /** What the last commit reported, which `commit()` returns until the next render. */
+    /**
+     * What the last commit reported. Until the next render, `commit()` returns it and the field
+     * reads its value in place of `value`, which the host has not given back yet.
+     */
     committed: FieldCommit | null;
     isComposing: boolean;
     /**
@@ -347,7 +380,8 @@ interface FieldState<Draft> {
 /**
  * The state of a picker input, what a render shows of it, and its actions: those of every field
  * and the picks of `kind`. The actions read and change the state at once, so a `commit()` after a
- * pick in the same handler finds the pick, and the field then draws the new state.
+ * pick in the same handler finds the pick, a pick after a `commit()` builds on the committed
+ * value, and the field then draws the new state.
  */
 export function usePickerField<P extends PickerFieldProps, Draft, Picks extends object>(
     props: P, kind: FieldKind<P, Draft, Picks>, rootRef: RefObject<HTMLElement | null>
@@ -389,6 +423,9 @@ export function usePickerField<P extends PickerFieldProps, Draft, Picks extends 
         ...actions,
         inputRef: props.inputRef ?? ownInputRef,
         text: actions.getText(),
+        placeholderText: props.placeholderValue
+            ? kind.getValueText(props.placeholderValue, props)
+            : "",
         draft: actions.getDraft(),
         result,
         isEditing,
@@ -573,16 +610,21 @@ function createFieldActions<P extends PickerFieldProps, Draft>(
 ) {
     const getProps = () => latest.current;
 
+    /** The value of a commit in the same update, or else `value`. */
+    function getValue() {
+        return state.committed?.isValid ? state.committed.value : getProps().value || null;
+    }
+
     function getText() {
         if (state.text !== null) return state.text;
-        const props = getProps();
-        return props.value ? kind.getValueText(props.value, props) : "";
+        const value = getValue();
+        return value ? kind.getValueText(value, getProps()) : "";
     }
 
     function getDraft() {
         if (state.text !== null) return state.draft;
-        const props = getProps();
-        return props.value ? kind.getValueDraft(props.value, props) : kind.noDraft;
+        const value = getValue();
+        return value ? kind.getValueDraft(value, getProps()) : kind.noDraft;
     }
 
     /** What a commit gives now. Without an edit, the result of a commit in the same update. */
@@ -659,12 +701,12 @@ function createFieldActions<P extends PickerFieldProps, Draft>(
                 return result;
             }
             if (state.text === null) return result;
+            const previous = getValue();
             state.text = null;
             state.isMarked = false;
             state.committed = result;
             update();
-            const { value, onChange } = getProps();
-            if (result.value !== (value || null)) onChange(result.value);
+            if (result.value !== previous) getProps().onChange(result.value);
             return result;
         },
         /** Ends the edit without a report, as Escape does. */
@@ -702,12 +744,4 @@ function getButtonAttributes(inputProps: PickerFieldProps["inputProps"]) {
         placeholder: _placeholder, ...attributes
     } = inputProps ?? {};
     return attributes as ButtonHTMLAttributes<HTMLButtonElement>;
-}
-
-/** The elements of `root` that Tab stops on, in order. */
-function getTabStops(root: HTMLElement) {
-    const candidates = root.querySelectorAll<HTMLElement>(
-        "a[href], button, input, select, textarea, [tabindex]");
-    return [ ...candidates ].filter((element) => element.tabIndex >= 0
-        && !element.matches(":disabled") && !element.closest("[inert]"));
 }

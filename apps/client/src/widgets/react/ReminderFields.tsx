@@ -17,6 +17,8 @@ import {
     toLeadTimeAmount,
     UNIT_MINUTES
 } from "../collections/reminder_model";
+import DurationInput from "./DurationInput";
+import type { DurationUnit, PickedDuration } from "./DurationPicker";
 import FormSelect from "./FormSelect";
 import FormTextBox from "./FormTextBox";
 
@@ -55,10 +57,16 @@ export function isPresetLeadTime(leadTime: ReminderDuration) {
     return key === AT_THE_TIME_KEY || PRESET_KEYS.has(key);
 }
 
+/**
+ * The lead time that _Custom_ starts from: `leadTime`, or 1 minute for the time itself, which the
+ * duration field of `LeadTimeInput` can't pick.
+ */
+export function getCustomLeadTime(leadTime: ReminderDuration): ReminderDuration {
+    return reminderDurationToMinutes(leadTime) === 0 ? { days: 0, minutes: 1 } : leadTime;
+}
+
 interface LeadTimeSelectProps {
     edge: ReminderEdge;
-    /** The ID of the list, which a label of the caller names. Without it, an `aria-label` does. */
-    id?: string;
     /** The chosen item: a lead time as `formatReminderDuration()` writes it, or `custom`. */
     chosenKey: string;
     lock: EdgeReminder["lock"];
@@ -86,7 +94,7 @@ interface LeadTimeChoice {
  * preset lead times and _Custom_.
  */
 export function LeadTimeSelect({
-    edge, id, chosenKey, lock, isDisabled, limit, onCustom, onChange, onOff, isOff, onOn
+    edge, chosenKey, lock, isDisabled, limit, onCustom, onChange, onOff, isOff, onOn
 }: LeadTimeSelectProps) {
     const choices: LeadTimeChoice[] = [
         ...(onOff ? [ { key: OFF_KEY, title: t("reminders.off") } ] : []),
@@ -135,14 +143,13 @@ export function LeadTimeSelect({
 
     return (
         <FormSelect
-            id={id}
             values={choices}
             keyProperty="key"
             titleProperty="title"
             disabledProperty="isDisabled"
             currentValue={current}
             disabled={isDisabled}
-            aria-label={id ? undefined : LEAD_TIME_TITLES[edge]()}
+            aria-label={LEAD_TIME_TITLES[edge]()}
             onChange={onPick}
         />
     );
@@ -227,6 +234,55 @@ export function CustomDuration({
     );
 }
 
+interface LeadTimeInputProps {
+    leadTime: ReminderDuration;
+    /** The longest lead time, in minutes. Longer amounts are disabled. */
+    limit: number;
+    isDisabled: boolean;
+    /** The accessible name of the field. */
+    label: string;
+    onChange(leadTime: ReminderDuration): void;
+}
+
+/**
+ * A custom lead time in the duration field, in minutes, hours or days. A lead time that the field
+ * can't pick, such as 90 minutes, shows as it is until it changes.
+ */
+export function LeadTimeInput({
+    leadTime, limit, isDisabled, label, onChange
+}: LeadTimeInputProps) {
+    const [ chosenUnit, setChosenUnit ] = useState(() => getLeadTimeUnit(leadTime));
+    // A lead time that is not a whole number of the chosen unit shows in a unit of its own.
+    const unit = toLeadTimeAmount(leadTime, chosenUnit) === null
+        ? getLeadTimeUnit(leadTime)
+        : chosenUnit;
+    const value: PickedDuration = {
+        amount: toLeadTimeAmount(leadTime, unit) ?? 0, unit: DURATION_UNITS_OF[unit]
+    };
+
+    return (
+        <DurationInput
+            value={value}
+            units={LEAD_TIME_UNITS}
+            maxAmounts={{
+                minutes: limit,
+                hours: Math.floor(limit / UNIT_MINUTES.h),
+                days: Math.floor(limit / UNIT_MINUTES.d)
+            }}
+            disabled={isDisabled}
+            label={label}
+            onChange={(picked) => {
+                const next = UNITS.find(
+                    (candidate) => DURATION_UNITS_OF[candidate] === picked.unit);
+                if (next) {
+                    setChosenUnit(next);
+                    onChange(fromLeadTimeAmount(picked.amount, next));
+                }
+            }}
+        />
+    );
+}
+
 /** The name of a preset lead time in the list, such as "15 min before". */
 function describeLeadTime({ days, minutes }: ReminderDuration) {
     if (days > 0) {
@@ -243,6 +299,16 @@ const AT_THE_TIME_KEY = formatReminderDuration(AT_THE_TIME);
 const PRESET_KEYS = new Set(LEAD_TIME_PRESETS.map(formatReminderDuration));
 const SEVERAL_KEY = "several";
 const UNITS: LeadTimeUnit[] = [ "m", "h", "d" ];
+
+/** The unit of the duration field for each unit of a lead time. */
+const DURATION_UNITS_OF: Record<LeadTimeUnit, DurationUnit> = {
+    m: "minutes",
+    h: "hours",
+    d: "days"
+};
+
+/** The units of the duration field of a lead time, which has no month. */
+const LEAD_TIME_UNITS = UNITS.map((unit) => DURATION_UNITS_OF[unit]);
 
 const AT_THE_TIME_TITLES: Record<ReminderEdge, () => string> = {
     start: () => t("reminders.at_start"),

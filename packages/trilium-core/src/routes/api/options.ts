@@ -194,7 +194,6 @@ const ALLOWED_OPTIONS = new Set<OptionNames>([
     "systemNotifications",
     "reminderTimeZone",
     "reminderAllDayTime",
-    "reminderDefaultSnooze",
     // LLM options
     "aiEnabled",
     "llmProviders",

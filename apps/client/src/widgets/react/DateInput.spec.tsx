@@ -46,6 +46,16 @@ describe("DateInput, text", () => {
         }
     });
 
+    it("shows a placeholder value in the format of the locale, in place of the format", () => {
+        const format = renderField({ value: null, hasTime: true }).input.placeholder;
+        const field = renderField({
+            value: null, hasTime: true, placeholderValue: "2026-12-20T14:30"
+        });
+        expect(field.input.placeholder.replace(/\s/g, " ")).toBe("12/20/2026, 2:30 PM");
+        expect(format).not.toBe(field.input.placeholder);
+        expect(field.text()).toBe("");
+    });
+
     it("has no popup attributes without a dropdown", () => {
         const field = renderField({ value: "2026-12-17" });
         for (const name of [ "role", "aria-haspopup", "aria-expanded", "aria-autocomplete" ]) {
@@ -538,6 +548,23 @@ describe("DateInput, contract", () => {
         expect(field.onChange).not.toHaveBeenCalled();
     });
 
+    it("builds a pick on a commit of the same event, as a day pick that moves the time", () => {
+        // A calendar reports the day, then the time that it moved into the limits of that day.
+        const field = renderField({
+            value: "2026-12-19T09:00", hasTime: true, minDate: "2026-12-17T10:00"
+        });
+        let result: DateInputCommit | undefined;
+        act(() => {
+            field.handle.pickDate("2026-12-17");
+            field.handle.commit();
+            field.handle.pickTime("10:00");
+            result = field.handle.commit();
+        });
+        expect(result).toEqual({ isValid: true, value: "2026-12-17T10:00" });
+        expect(field.onChange.mock.calls).toEqual([ [ "2026-12-17T10:00" ] ]);
+        expect(field.text()).toBe("12/17/2026, 10:00 AM");
+    });
+
     it("clears the field, which commits as no date", () => {
         const field = renderField({ value: "2026-12-17" });
         act(() => field.handle.clear());
@@ -626,6 +653,64 @@ describe("DateInput, dropdown", () => {
         await vi.waitFor(() => expect(focusedDay()).toBe("2026-12-20"));
     });
 
+    it("marks a range, its draft standing in for the end that a range mode holds", async () => {
+        // The end of a range: the field and its calendar take no day before the start.
+        const end = renderField({
+            value: "2026-12-20", hasDropdown: true, mode: "rangeEnd", startDate: "2026-12-17"
+        });
+        await end.open();
+        expect(rangeMarks()).toEqual({
+            start: [ "2026-12-17" ], inRange: [ "2026-12-18", "2026-12-19" ], end: [ "2026-12-20" ]
+        });
+        expect(markedDay()).toBe("2026-12-20");
+        expect(dayAt("2026-12-16")?.getAttribute("aria-disabled")).toBe("true");
+        end.type("12/22/2026");
+        expect(rangeMarks().end).toEqual([ "2026-12-22" ]);
+        end.type("12/16/2026");
+        expect(end.commit()).toEqual({ isValid: false });
+        expect(end.message()).toBe("date_input.before_min 12/17/2026");
+        expect(end.onChange).not.toHaveBeenCalled();
+        end.press("F4");
+
+        // The start of a range: the field and its calendar take no day after the end.
+        const begin = renderField({
+            value: "2026-12-17", hasDropdown: true, mode: "rangeStart", endDate: "2026-12-20"
+        });
+        await begin.open();
+        expect(rangeMarks()).toEqual({
+            start: [ "2026-12-17" ], inRange: [ "2026-12-18", "2026-12-19" ], end: [ "2026-12-20" ]
+        });
+        expect(markedDay()).toBe("2026-12-17");
+        expect(dayAt("2026-12-21")?.getAttribute("aria-disabled")).toBe("true");
+        begin.type("12/15/2026");
+        expect(rangeMarks().start).toEqual([ "2026-12-15" ]);
+        begin.type("12/21/2026");
+        expect(begin.commit()).toEqual({ isValid: false });
+        expect(begin.message()).toBe("date_input.after_max 12/20/2026");
+        expect(begin.onChange).not.toHaveBeenCalled();
+        begin.press("F4");
+
+        // Without a draft, the calendar opens on the other end, also one before today.
+        const empty = renderField({
+            value: null, hasDropdown: true, mode: "rangeEnd", startDate: "2026-03-05"
+        });
+        await empty.open();
+        expect(rangeMarks().start).toEqual([ "2026-03-05" ]);
+        expect(markedDay()).toBeUndefined();
+        empty.press("F4");
+
+        // The single mode marks the range and limits nothing.
+        const start = renderField({
+            value: "2026-12-17", hasDropdown: true, startDate: "2026-12-17", endDate: "2026-12-19"
+        });
+        await start.open();
+        expect(rangeMarks()).toEqual({
+            start: [ "2026-12-17" ], inRange: [ "2026-12-18" ], end: [ "2026-12-19" ]
+        });
+        expect(markedDay()).toBe("2026-12-17");
+        expect(dayAt("2026-12-20")?.hasAttribute("aria-disabled")).toBe(false);
+    });
+
     it("marks the day of the text, and moves the calendar without changing the text", async () => {
         const field = renderField({ value: "2026-12-17", hasDropdown: true });
         await field.open();
@@ -702,14 +787,17 @@ describe("DateInput, dropdown", () => {
         timeFirst.clickButton("done");
         expect(timeFirst.onChange.mock.calls).toEqual([ [ "2026-12-20T09:00" ] ]);
 
+        // An optional time is picked once the hour and the minute have a value.
         const optional = renderField({
             value: "2026-12-17", hasDropdown: true, hasTime: true, isTimeRequired: false
         });
         await optional.open();
-        optional.clickButton("add-time");
-        expect(optional.text()).toBe("12/17/2026, 12:00 AM");
+        optional.clickTime(".calendar-time-hours", 9);
+        expect(optional.text()).toBe("12/17/2026");
+        optional.clickTime(".calendar-time-minutes", 15);
+        expect(optional.text()).toBe("12/17/2026, 9:15 AM");
         optional.clickButton("done");
-        expect(optional.onChange.mock.calls).toEqual([ [ "2026-12-17T00:00" ] ]);
+        expect(optional.onChange.mock.calls).toEqual([ [ "2026-12-17T09:15" ] ]);
     });
 
     it("takes the picks back at Cancel and at Escape, with no report", async () => {
@@ -868,7 +956,7 @@ describe("DateInput, dropdown", () => {
         expect(field.onChange).not.toHaveBeenCalled();
     });
 
-    it("offers the first allowed time of a day from the grid, Today and Add time", async () => {
+    it("offers the first allowed time of a day from the grid and Today", async () => {
         const limit = { minDate: "2026-12-17T14:30", hasDropdown: true, hasTime: true };
         const grid = renderField({ value: null, ...limit });
         await grid.open();
@@ -882,10 +970,13 @@ describe("DateInput, dropdown", () => {
         today.clickButton("today");
         expect(today.text()).toBe("12/17/2026, 2:30 PM");
 
-        const added = renderField({ value: "2026-12-17", ...limit, isTimeRequired: false });
-        await added.open();
-        added.clickButton("add-time");
-        expect(added.text()).toBe("12/17/2026, 2:30 PM");
+        // An optional time picked minute first moves into the limits with the hour.
+        const optional = renderField({ value: "2026-12-17", ...limit, isTimeRequired: false });
+        await optional.open();
+        expect(shownTime()).toBe("calendar.time_picker.not_set:calendar.time_picker.not_set PM");
+        optional.clickTime(".calendar-time-minutes", 15);
+        optional.clickTime(".calendar-time-hours", 2);
+        expect(optional.text()).toBe("12/17/2026, 2:30 PM");
     });
 });
 
@@ -901,7 +992,7 @@ describe("DateInput, mobile", () => {
 
     it("shows a button with the name and the text of the field", () => {
         const field = renderField({
-            value: "2026-12-17", hasDropdown: true, inputProps: { id: "due", "aria-label": "Due" }
+            value: "2026-12-17", hasDropdown: true, id: "due", inputProps: { "aria-label": "Due" }
         });
         const button = field.root().querySelector("button");
         expect(field.root().querySelector("input")).toBeNull();
@@ -910,6 +1001,23 @@ describe("DateInput, mobile", () => {
         expect(button?.textContent).toBe("12/17/2026");
         const empty = renderField({ value: null, hasDropdown: true });
         expect(empty.root().querySelector("button")?.textContent).toBe("date_input.choose_date");
+        const external = renderField({ value: null, id: "end" });
+        expect(external.root().querySelector("button")?.id).toBe("end");
+    });
+
+    it("shows a placeholder value dimmed on the button of an empty field", () => {
+        for (const hasDropdown of [ true, false ]) {
+            const empty = renderField({ value: null, hasDropdown, placeholderValue: "2026-12-20" });
+            const button = empty.root().querySelector("button");
+            expect(button?.textContent, String(hasDropdown)).toBe("12/20/2026");
+            expect(button?.classList.contains("picker-input-placeholder")).toBe(true);
+            const set = renderField({
+                value: "2026-12-17", hasDropdown, placeholderValue: "2026-12-20"
+            });
+            const setButton = set.root().querySelector("button");
+            expect(setButton?.textContent).toBe("12/17/2026");
+            expect(setButton?.classList.contains("picker-input-placeholder")).toBe(false);
+        }
     });
 
     it("commits and closes at a pick without a time", async () => {
@@ -1011,6 +1119,18 @@ function focusedDay() {
 function markedDay() {
     return dialog()?.querySelector("[data-calendar-date][aria-pressed='true']")
         ?.getAttribute("data-calendar-date");
+}
+
+/** The days of the open dialog that mark the start, the inside and the end of a range. */
+function rangeMarks() {
+    const days = (className: string) => [ ...dialog()?.querySelectorAll(`.${className}`) ?? [] ]
+        .filter((day) => !day.closest("[inert]"))
+        .map((day) => day.getAttribute("data-calendar-date"));
+    return {
+        start: days("calendar-date-range-start"),
+        inRange: days("calendar-date-in-range"),
+        end: days("calendar-date-range-end")
+    };
 }
 
 /** The segments that switch between the calendar and the time, the pressed one with a `*`. */
