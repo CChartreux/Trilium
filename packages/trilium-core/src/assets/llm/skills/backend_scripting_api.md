@@ -110,6 +110,12 @@ interface BackendApi {
     sql: Sql;
     /** Application info (version, build date, etc.). */
     getAppInfo(): AppInfo;
+    /**
+     * The settings of the extension that this script belongs to, as its settings in the Content
+     * Manager hold them, with the defaults of its `extension.json` for those never changed. A script
+     * that is not part of an extension gets an empty object.
+     */
+    getExtensionSettings(): Record<string, string | number | boolean>;
     /** Creates a new launcher to the launchbar. */
     createOrUpdateLauncher(opts: { id: string; type: "note" | "script" | "customWidget"; title: string; isVisible: boolean; icon: string; keyboardShortcut: string; targetNoteId?: string; scriptNoteId?: string; widgetNoteId?: string }): { note: BNote };
     exportSubtreeToZipFile(noteId: string, format: "markdown" | "html", zipFilePath: string): Promise<void>;

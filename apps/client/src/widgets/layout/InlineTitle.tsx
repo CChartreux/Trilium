@@ -79,7 +79,7 @@ export default function InlineTitle() {
                 </div>
             </div>
         </div>
-        {!shown && !isOptions && viewScope?.viewMode !== "attachments" && (
+        {note && !shown && !isOptions && viewScope?.viewMode !== "attachments" && (
             <div className="note-tags-bar"><NoteTags /></div>
         )}
     </>);

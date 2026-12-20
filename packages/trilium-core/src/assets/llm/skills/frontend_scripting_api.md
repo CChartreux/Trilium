@@ -71,6 +71,12 @@ interface FrontendApi {
     getInstanceName(): string | null;
     /** Adds given text to the editor cursor */
     addTextToActiveContextEditor(text: string): void;
+    /**
+     * The settings of the extension that this script belongs to, as its settings in the Content
+     * Manager hold them, with the defaults of its `extension.json` for those never changed. A script
+     * that is not part of an extension gets an empty object.
+     */
+    getExtensionSettings(): Promise<Record<string, string | number | boolean>>;
     getActiveContextNote(): FNote;
     /** Obtains the currently active/focused split in the current tab. */
     getActiveContext(): NoteContext;

@@ -183,6 +183,8 @@ describe("DetailPane", () => {
         // hoisted, and registers its note context with it.
         (appContext as unknown as { tabManager: unknown }).tabManager = {
             getActiveContext: () => undefined,
+            getCommandContext: () => undefined,
+            opensClickedNotesInNewTab: () => false,
             getActiveContextNotePath: () => undefined,
             openContextWithNote: async () => undefined,
             registerDetachedContext: () => undefined,
@@ -964,7 +966,7 @@ describe("DetailPane", () => {
             await settle();
 
             // The click fell through to the app's own handler, and the pane stayed where it was.
-            expect(openInCurrentNoteContext).toHaveBeenCalledWith(expect.anything(), "root/offmap", expect.anything());
+            expect(openInCurrentNoteContext).toHaveBeenCalledWith(expect.anything(), "root/offmap", expect.anything(), false);
             expect(pane()?.textContent).toContain("From here");
         });
 
@@ -982,7 +984,7 @@ describe("DetailPane", () => {
                 await act(async () => { clickLink("tothere", {}, query); });
                 await settle();
                 expect(openInCurrentNoteContext, query).toHaveBeenCalledWith(
-                    expect.anything(), "root/tothere", expect.objectContaining(target));
+                    expect.anything(), "root/tothere", expect.objectContaining(target), false);
             }
             expect(pane()?.textContent).toContain("From here");
         });
